@@ -8,7 +8,7 @@ html.auth-pending #authOverlay{display:grid}
 .authCard{width:min(440px,100%);background:white;border:1px solid #e8ded9;border-radius:16px;padding:32px;box-shadow:0 14px 45px #4b27271a}
 .authCard h2{margin:0 0 6px}.authCard input{width:100%}.authCard .btn{width:100%;margin-top:12px}.authCard p{line-height:1.5}
 #liveStatus{font-size:12px;max-width:440px;line-height:1.5;color:#844638}
-</style><script src="config.js"></script><script>if(window.PROPTECH_CONFIG?.url&&window.PROPTECH_CONFIG?.anonKey){document.documentElement.classList.add('auth-pending')}</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script></head><body><div id="authOverlay"><div class="authCard"><div class="eyebrow">PropTech / Restricted workspace</div><h2>Sign in to PropTech</h2><p class="muted">Only approved members can access the shared backlog. Use the email address linked to your invited account.</p><form id="authForm"><div class="field"><label for="authEmail">Email</label><input type="email" id="authEmail" autocomplete="username" required placeholder="name@swedbank.se"></div><div class="field"><label for="authPassword">Password</label><input type="password" id="authPassword" autocomplete="current-password" required minlength="8"></div><button class="btn primary" type="submit">Sign in</button></form><button id="requestReset" class="btn" type="button" style="margin-top:12px">Set or reset password</button><form id="passwordSetup" style="display:none;margin-top:12px"><p class="muted">Set a password for your invited account.</p><div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" required minlength="12"></div><div class="field"><label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" autocomplete="new-password" required minlength="12"></div><button class="btn primary" type="submit">Save password and continue</button></form><p class="caption">No public self-registration. An admin must invite and allowlist you.</p><p id="authError" role="alert" style="color:#b43c34;font-size:13px"></p></div></div><div class="app"><aside><div class="brand"><span class="brandmark">◈</span> PropTech</div><div class="sub">Workspace</div><button class="nav active" data-view="hierarchy">▤ &nbsp; Hierarchy</button><button class="nav" data-view="weekly">≡ &nbsp; Weekly Priorities</button><button class="nav" data-view="kanban">▦ &nbsp; Kanban Board</button><button class="nav" data-view="overview">◫ &nbsp; Overview</button><button class="nav" data-view="settings">⚙ &nbsp; Settings</button><div class="sidefoot"><b>DEMO MODE</b><br>Example data saved in this browser only. Do not enter real bank information.</div></aside><main><header><div><div class="eyebrow">Team productivity / Shared Workspace</div><h1 id="title">Team Backlog</h1><p class="muted" id="subtitle">A single place to manage services, initiatives and activities.</p></div><div class="topactions"><button class="btn hide" id="signout">Sign out</button><button class="btn" id="export">↓ Export JSON</button><button class="btn primary" id="add">+ New item</button></div></header><div class="notice">Prototype with fictional tasks only. Local browser storage is not a secure shared database, and this demo does not implement authentication.</div><section class="stats" id="stats"></section><div id="hierarchy"><div class="panel"><div class="panelHead"><h2>Service hierarchy</h2><div class="caption">Service → Initiative / Deliverable → Activity</div></div><div class="filters"><input id="search" placeholder="Search backlog..." aria-label="Search backlog"><select id="serviceFilter" aria-label="Filter service"></select><select id="ownerFilter" aria-label="Filter owner"></select><select id="statusFilter" aria-label="Filter status"><option value="">All statuses</option><option>Defining</option><option>In Progress</option><option>Blocked</option><option>Done</option></select></div><div id="tree"></div></div></div><div id="weekly" class="hide"><div class="panel"><div class="panelHead"><div><h2>Weekly Priority List</h2><p class="muted">Rank the team's most important initiatives and activities for each week.</p></div><div class="weeklyControls"><label for="weekSelect">Week starting</label><input id="weekSelect" type="date" aria-label="Week starting"></div></div><div class="weeklyAdd"><select id="weeklyPick" aria-label="Add backlog item to weekly list"></select><label for="weeklyInsertRank">Rank #</label><input id="weeklyInsertRank" type="number" min="1" step="1" value="1" aria-label="Insert item at rank" style="width:90px"><button class="btn primary" id="weeklyAddButton">+ Add to week</button></div><div class="weeklyNote">Enter a rank number when adding an item or editing a row. Rank #1 is the highest priority. Drag rows to reorder. Use ↑ / ↓ for keyboard-friendly adjustments. Ranking is independent of the normal backlog priority field.</div><div id="weeklyItems"></div><div class="topactions" style="margin-top:15px"><button class="btn" id="weeklyExport">↓ Export weekly CSV</button><button class="btn" id="weeklyCopy">Copy weekly summary</button></div></div></div><div id="kanban" class="hide"><div class="panel"><div class="panelHead"><h2>Activities by status</h2><span class="caption">Drag cards within or between columns to set their position and status. Ranking here is independent of Weekly Priorities.</span></div><div class="kanban" id="lanes"></div></div></div><div id="overview" class="hide"><div class="panel"><h2>Service overview</h2><div id="overviewTable"></div></div></div><div id="settings" class="hide"><div class="panel"><h2>Workspace settings</h2><p class="muted">Changes are saved in the shared PropTech database when signed in. Export backups regularly.</p><div class="topactions" style="margin-top:22px"><button class="btn" id="import">↑ Import JSON</button><button class="btn danger hide" id="reset">Reset fictional demo data</button></div><input type="file" id="importFile" accept="application/json,.json" class="hide"><p class="caption" style="margin-top:20px">Shared workspace: data access is enforced by Supabase database policies. GitHub Pages only hosts the frontend. Re-imports update matching IDs without deleting unrelated items.</p></div></div></main></div><dialog id="editor"><form id="editform"><h2 id="formTitle">Create item</h2><input id="editId" type="hidden"><div class="field"><label for="type">Level</label><select id="type"><option value="service">Service</option><option value="initiative">Initiative / Deliverable</option><option value="activity">Activity</option></select></div><div class="field"><label for="parent">Parent item</label><select id="parent"></select></div><div class="field"><label for="summary">Title</label><input id="summary" required maxlength="180"></div><div class="field"><label for="description">Description</label><textarea id="description" maxlength="3000"></textarea></div><div class="field"><label for="owner">Owner</label><input id="owner" placeholder="Example: Alex"></div><div class="field"><label for="status">Status</label><select id="status"><option>Defining</option><option>In Progress</option><option>Blocked</option><option>Done</option></select></div><div class="field"><label for="priority">Priority</label><select id="priority"><option>High</option><option>Medium</option><option>Low</option></select></div><div class="field" id="rankField"><label for="itemRank">Weekly rank # (for selected week)</label><input id="itemRank" type="number" min="1" step="1" placeholder="Leave blank to exclude from weekly list"><small class="caption">Sets the exact position in the selected week; other items shift automatically. A different week can have a different ranking.</small></div><div class="field"><label for="due">Due date</label><input id="due" type="date"></div><div class="dialogbottom"><button type="button" class="btn danger" id="delete">Delete</button><button type="button" class="btn" id="cancel">Cancel</button><button class="btn primary" type="submit">Save item</button></div></form></dialog><script>
+</style><script src="config.js"></script><script>if(window.PROPTECH_CONFIG?.url&&window.PROPTECH_CONFIG?.anonKey){document.documentElement.classList.add('auth-pending')}</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script></head><body><div id="authOverlay"><div class="authCard"><div class="eyebrow">PropTech / Restricted workspace</div><h2>Sign in to PropTech</h2><p class="muted">Only approved members can access the shared backlog. Use the email address linked to your invited account.</p><form id="authForm"><div class="field"><label for="authEmail">Email</label><input type="email" id="authEmail" autocomplete="username" required placeholder="name@swedbank.se"></div><div class="field"><label for="authPassword">Password</label><input type="password" id="authPassword" autocomplete="current-password" required minlength="8"></div><button class="btn primary" type="submit">Sign in</button></form><button id="requestReset" class="btn" type="button" style="margin-top:12px">Set or reset password</button><form id="passwordSetup" style="display:none;margin-top:12px"><p class="muted">Set a password for your invited account.</p><div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" required minlength="12"></div><div class="field"><label for="confirmPassword">Confirm password</label><input id="confirmPassword" type="password" autocomplete="new-password" required minlength="12"></div><button class="btn primary" type="submit">Save password and continue</button></form><p class="caption">No public self-registration. An admin must invite and allowlist you.</p><p id="authError" role="alert" style="color:#b43c34;font-size:13px"></p></div></div><div class="app"><aside><div class="brand"><span class="brandmark">◈</span> PropTech</div><div class="sub">Workspace</div><button class="nav active" data-view="hierarchy">▤ &nbsp; Hierarchy</button><button class="nav" data-view="weekly">≡ &nbsp; Weekly Priorities</button><button class="nav" data-view="kanban">▦ &nbsp; Kanban Board</button><button class="nav" data-view="overview">◫ &nbsp; Overview</button><button class="nav" data-view="settings">⚙ &nbsp; Settings</button><div class="sidefoot"><b>DEMO MODE</b><br>Example data saved in this browser only. Do not enter real bank information.</div></aside><main><header><div><div class="eyebrow">Team productivity / Demo</div><h1 id="title">Team Backlog</h1><p class="muted" id="subtitle">A single place to manage services, initiatives and activities.</p></div><div class="topactions"><button class="btn hide" id="signout">Sign out</button><button class="btn" id="export">↓ Export JSON</button><button class="btn primary" id="add">+ New item</button></div></header><div class="notice">Prototype with fictional tasks only. Local browser storage is not a secure shared database, and this demo does not implement authentication.</div><section class="stats" id="stats"></section><div id="hierarchy"><div class="panel"><div class="panelHead"><h2>Service hierarchy</h2><div class="caption">Service → Initiative / Deliverable → Activity</div></div><div class="filters"><input id="search" placeholder="Search backlog..." aria-label="Search backlog"><select id="serviceFilter" aria-label="Filter service"></select><select id="ownerFilter" aria-label="Filter owner"></select><select id="statusFilter" aria-label="Filter status"><option value="">All statuses</option><option>Defining</option><option>In Progress</option><option>Blocked</option><option>Done</option></select></div><div id="tree"></div></div></div><div id="weekly" class="hide"><div class="panel"><div class="panelHead"><div><h2>Weekly Priority List</h2><p class="muted">Rank the team's most important initiatives and activities for each week.</p></div><div class="weeklyControls"><label for="weekSelect">Week starting</label><input id="weekSelect" type="date" aria-label="Week starting"></div></div><div class="weeklyAdd"><select id="weeklyPick" aria-label="Add backlog item to weekly list"></select><label for="weeklyInsertRank">Rank #</label><input id="weeklyInsertRank" type="number" min="1" step="1" value="1" aria-label="Insert item at rank" style="width:90px"><button class="btn primary" id="weeklyAddButton">+ Add to week</button></div><div class="weeklyNote">Enter a rank number when adding an item or editing a row. Rank #1 is the highest priority. Drag rows to reorder. Use ↑ / ↓ for keyboard-friendly adjustments. Ranking is independent of the normal backlog priority field.</div><div id="weeklyItems"></div><div class="topactions" style="margin-top:15px"><button class="btn" id="weeklyExport">↓ Export weekly CSV</button><button class="btn" id="weeklyCopy">Copy weekly summary</button></div></div></div><div id="kanban" class="hide"><div class="panel"><div class="panelHead"><h2>Activities by status</h2><span class="caption">Drag cards within or between columns to set their position and status. Ranking here is independent of Weekly Priorities.</span></div><div class="kanban" id="lanes"></div></div></div><div id="overview" class="hide"><div class="panel"><h2>Service overview</h2><div id="overviewTable"></div></div></div><div id="settings" class="hide"><div class="panel"><h2>Workspace settings</h2><p class="muted">Signed-in changes are stored in the shared PropTech database. Export backups regularly.</p><div class="topactions" style="margin-top:22px"><button class="btn" id="import">↑ Import JSON</button><button class="btn danger hide" id="reset">Reset fictional demo data</button></div><input type="file" id="importFile" accept="application/json,.json" class="hide"><p class="caption" style="margin-top:20px">GitHub Pages hosts the interface only. Access to data is enforced by Supabase permissions and RLS. Check data classification before importing documents.</p></div></div></main></div><dialog id="editor"><form id="editform"><h2 id="formTitle">Create item</h2><input id="editId" type="hidden"><div class="field"><label for="type">Level</label><select id="type"><option value="service">Service</option><option value="initiative">Initiative / Deliverable</option><option value="activity">Task / Activity</option><option value="subtask">Subtask</option></select></div><div class="field"><label for="parent">Parent item</label><select id="parent"></select></div><div class="field"><label for="summary">Title</label><input id="summary" required maxlength="180"></div><div class="field"><label for="description">Description</label><textarea id="description" maxlength="3000"></textarea></div><div class="field"><label for="owner">Owner</label><input id="owner" placeholder="Example: Alex"></div><div class="field"><label for="status">Status</label><select id="status"><option>Defining</option><option>In Progress</option><option>Blocked</option><option>Done</option></select></div><div class="field"><label for="priority">Priority</label><select id="priority"><option>High</option><option>Medium</option><option>Low</option></select></div><div class="field" id="rankField"><label for="itemRank">Weekly rank # (for selected week)</label><input id="itemRank" type="number" min="1" step="1" placeholder="Leave blank to exclude from weekly list"><small class="caption">Sets the exact position in the selected week; other items shift automatically. A different week can have a different ranking.</small></div><div class="field"><label for="due">Due date</label><input id="due" type="date"></div><div class="dialogbottom"><button type="button" class="btn danger" id="delete">Delete</button><button type="button" class="btn" id="cancel">Cancel</button><button class="btn primary" type="submit">Save item</button></div></form></dialog><script>
 'use strict';
 const KEY='proptech-demo-v1';const WEEK_KEY='proptech-demo-weeks-v2'; const seed=[
 {id:'s1',type:'service',parent:null,title:'Space Management',description:'Demo service',owner:'',status:'In Progress',priority:'High',due:''},
@@ -25,48 +25,26 @@ const KEY='proptech-demo-v1';const WEEK_KEY='proptech-demo-weeks-v2'; const seed
 {id:'a5',type:'activity',parent:'i3',title:'Build content structure',description:'Organize sample screens.',owner:'Alex',status:'In Progress',priority:'High',due:''},
 {id:'a6',type:'activity',parent:'i3',title:'Conduct usability walkthrough',description:'Test mock content.',owner:'Taylor',status:'Defining',priority:'Low',due:''},
 {id:'a7',type:'activity',parent:'i4',title:'Map check-in steps',description:'Create sample flow.',owner:'Taylor',status:'Defining',priority:'Medium',due:''}];
-let weekly={};try{weekly=JSON.parse(localStorage.getItem(WEEK_KEY))||{}}catch{weekly={}};let data;try{const saved=JSON.parse(localStorage.getItem(KEY));data=Array.isArray(saved)?saved:structuredClone(seed)}catch{data=structuredClone(seed)};const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const store=()=>window.proptechCloudSave?window.proptechCloudSave():localStorage.setItem(KEY,JSON.stringify(data));const saveWeeks=()=>window.proptechCloudSave?window.proptechCloudSave():localStorage.setItem(WEEK_KEY,JSON.stringify(weekly));const monday=(d)=>{let a=new Date(d+'T12:00:00'),n=(a.getDay()+6)%7;a.setDate(a.getDate()-n);return a.getFullYear()+'-'+String(a.getMonth()+1).padStart(2,'0')+'-'+String(a.getDate()).padStart(2,'0')};const today=new Date();$('weekSelect').value=monday(today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0'));const weekIds=()=>weekly[$('weekSelect').value]||[];let expanded=new Set(seed.filter(v=>v.type!=='activity').map(v=>v.id));let current='hierarchy';function children(p){return data.filter(x=>x.parent===p)}function insertAtRank(ids,id,rank){let next=ids.filter(v=>v!==id);const position=Math.max(1,Math.min(next.length+1,Math.floor(Number(rank)||1)));next.splice(position-1,0,id);return next}const BOARD_KEY='proptech-demo-board-order-v1';let boardOrder=JSON.parse(localStorage.getItem(BOARD_KEY)||'[]');if(!Array.isArray(boardOrder))boardOrder=[];function sortedBoard(status){return data.filter(x=>x.type==='activity'&&x.status===status).sort((a,b)=>{const ai=boardOrder.indexOf(a.id),bi=boardOrder.indexOf(b.id);return (ai<0?1e8:ai)-(bi<0?1e8:bi)})}function saveBoard(){if(window.proptechCloudSave)window.proptechCloudSave();else localStorage.setItem(BOARD_KEY,JSON.stringify(boardOrder))}function moveBoard(id,status,beforeId=null,rank=null){const x=data.find(v=>v.id===id);if(!x||x.type!=='activity')return;const lanes=['Defining','In Progress','Blocked','Done'];if(!lanes.includes(status))return;let laneIds=sortedBoard(status).map(v=>v.id).filter(v=>v!==id);let at=beforeId&&laneIds.includes(beforeId)?laneIds.indexOf(beforeId):laneIds.length;if(rank!==null)at=Math.max(0,Math.min(laneIds.length,Math.floor(Number(rank)||1)-1));laneIds.splice(at,0,id);x.status=status;const other=lanes.flatMap(st=>st===status?laneIds:sortedBoard(st).map(v=>v.id).filter(v=>v!==id));boardOrder=other;saveBoard();store();render()}function positionInWeek(id){const i=weekIds().indexOf(id);return i<0?"":i+1}function descendants(id){return children(id).flatMap(x=>[x.id,...descendants(x.id)])}function ancestor(x){const out=[];while(x&&x.parent){x=data.find(a=>a.id===x.parent);if(x)out.push(x)}return out}function matches(x){let search=$('search').value.toLowerCase().trim(),svc=$('serviceFilter').value,own=$('ownerFilter').value,stat=$('statusFilter').value;let group=x.type==='service'?x.id:(ancestor(x).find(a=>a.type==='service')?.id);return (!svc||group===svc)&&(!own||x.owner===own)&&(!stat||x.status===stat)&&(!search||[x.title,x.description,x.owner,...ancestor(x).map(a=>a.title)].join(' ').toLowerCase().includes(search))}function visible(x){return matches(x)||descendants(x.id).some(i=>matches(data.find(v=>v.id===i)))}function drawItem(x){if(!visible(x))return '';let child=children(x.id),open=expanded.has(x.id);return `<div class="item"><div class="itemrow"><button class="expand" aria-label="Toggle children" data-toggle="${esc(x.id)}">${child.length?(open?'▾':'▸'):'·'}</button><span class="type ${x.type}">${x.type}</span><span class="name">${esc(x.title)}</span><span class="right"><span class="meta">${esc(x.owner)}</span><span class="pill ${x.status.toLowerCase().replace(' ','')}">${esc(x.status)}</span><button class="smallbtn" data-edit="${esc(x.id)}">Edit</button></span></div>${child.length&&open?`<div class="children">${child.map(drawItem).join('')}</div>`:''}</div>`}function filterOptions(){const s=$('serviceFilter').value,o=$('ownerFilter').value;const services=data.filter(x=>x.type==='service');$('serviceFilter').innerHTML='<option value="">All services</option>'+services.map(x=>`<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('');$('serviceFilter').value=s;const owners=[...new Set(data.map(x=>x.owner).filter(Boolean))].sort();$('ownerFilter').innerHTML='<option value="">All owners</option>'+owners.map(x=>`<option>${esc(x)}</option>`).join('');$('ownerFilter').value=o}function renderWeekly(){const week=$('weekSelect').value;let ids=weekIds().filter(id=>data.some(x=>x.id===id&&x.type!=='service'));if(JSON.stringify(ids)!==JSON.stringify(weekIds())){weekly[week]=ids;saveWeeks()}const options=data.filter(x=>x.type!=='service'&&!ids.includes(x.id));$('weeklyPick').innerHTML='<option value="">Select an initiative or activity...</option>'+options.map(x=>`<option value="${esc(x.id)}">${esc(x.type==='activity'?'↳ ':'')}${esc(x.title)}</option>`).join('');$('weeklyItems').innerHTML=ids.length?ids.map((id,i)=>{const x=data.find(v=>v.id===id);const parents=ancestor(x).reverse().map(a=>a.title).join(' → ');return `<div class="weeklyItem" draggable="true" data-week-id="${esc(id)}"><span class="weeklyDrag" title="Drag to reorder">⠿</span><input class="weeklyRank weeklyRankInput" type="number" min="1" max="${ids.length}" step="1" value="${i+1}" data-set-rank="${esc(id)}" aria-label="Weekly rank for ${esc(x.title)}" title="Change rank to reorder"><div><div class="weeklyName">${esc(x.title)}</div><div class="weeklyMeta">${esc(parents)} · ${esc(x.owner||'Unassigned')} · ${esc(x.type==='initiative'?'Initiative':'Activity')}</div></div><select data-week-status="${esc(id)}" aria-label="Status for ${esc(x.title)}">${['Defining','In Progress','Blocked','Done'].map(st=>`<option ${st===x.status?'selected':''}>${st}</option>`).join('')}</select><div class="weeklyActions"><button data-move="up" data-id="${esc(id)}" ${i===0?'disabled':''} title="Move up">↑</button><button data-move="down" data-id="${esc(id)}" ${i===ids.length-1?'disabled':''} title="Move down">↓</button><button data-remove-week="${esc(id)}" title="Remove from week">×</button></div></div>`}).join(''):'<div class="weeklyEmpty">No priorities selected for this week. Choose a backlog item above to get started.</div>'}function swapWeekly(id,other){let a=weekIds().slice(),i=a.indexOf(id),j=a.indexOf(other);if(i<0||j<0||i===j)return;[a[i],a[j]]=[a[j],a[i]];weekly[$('weekSelect').value]=a;saveWeeks();renderWeekly()}function render(){filterOptions();const count=k=>data.filter(x=>x.type===k).length;const active=data.filter(x=>x.type==='activity'&&x.status!=='Done');$('stats').innerHTML=[['Services',count('service')],['Initiatives',count('initiative')],['Activities',count('activity')],['Blocked activities',active.filter(x=>x.status==='Blocked').length]].map(([k,v])=>`<div class="stat"><small>${k}</small><b>${v}</b></div>`).join('');$('tree').innerHTML=data.filter(x=>x.type==='service').map(drawItem).join('')||'<div class="empty">No matching items</div>';let statuses=['Defining','In Progress','Blocked','Done'];$('lanes').innerHTML=statuses.map(st=>{const tasks=sortedBoard(st);return `<div class="lane" data-lane="${esc(st)}"><h3>${esc(st)} (${tasks.length})</h3>${tasks.map((x,i)=>`<div class="ticket" draggable="true" data-id="${esc(x.id)}"><div class="board-controls"><span class="board-rank">#${i+1}</span><div><button type="button" data-board-edit="${esc(x.id)}" title="Edit task" aria-label="Edit task">✎ Edit</button> <button type="button" data-board-move="up" data-id="${esc(x.id)}" title="Move up" ${i===0?'disabled':''}>↑</button> <button type="button" data-board-move="down" data-id="${esc(x.id)}" title="Move down" ${i===tasks.length-1?'disabled':''}>↓</button></div></div><b>${esc(x.title)}</b><small>${esc(x.owner)} · ${esc(data.find(a=>a.id===x.parent)?.title||'')}</small></div>`).join('')}<div class="caption" style="padding:8px 3px">Drop here to move to bottom</div></div>`}).join('');$('overviewTable').innerHTML='<table><thead><tr><th>Service</th><th>Initiatives</th><th>Activities</th><th>Completed</th></tr></thead><tbody>'+data.filter(x=>x.type==='service').map(x=>{let ii=children(x.id),aa=ii.flatMap(i=>children(i.id));return `<tr><td><b>${esc(x.title)}</b></td><td>${ii.length}</td><td>${aa.length}</td><td>${aa.filter(a=>a.status==='Done').length}/${aa.length}</td></tr>`}).join('')+'</tbody></table>';document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.view===current));['hierarchy','weekly','kanban','overview','settings'].forEach(v=>$(v).classList.toggle('hide',v!==current));renderWeekly()}function setParent(){let t=$('type').value,id=$('editId').value;let candidates=t==='activity'?data.filter(x=>x.type==='initiative'):t==='initiative'?data.filter(x=>x.type==='service'):[];const old=$('parent').value;$('parent').innerHTML=t==='service'?'<option value="">Top level</option>':`<option value="">Select parent...</option>`+candidates.filter(x=>x.id!==id&&!descendants(id).includes(x.id)).map(x=>`<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('');$('parent').value=old&&candidates.some(x=>x.id===old)?old:'';$('parent').disabled=t==='service'}function edit(id){const x=data.find(v=>v.id===id);$('editform').reset();$('editId').value=id||'';$('formTitle').textContent=id?'Edit item':'Create item';$('type').value=x?.type||'activity';setParent();$('parent').value=x?.parent||'';$('summary').value=x?.title||'';$('description').value=x?.description||'';$('owner').value=x?.owner||'';$('status').value=x?.status||'Defining';$('priority').value=x?.priority||'Medium';$('due').value=x?.due||'';$('itemRank').value=x?positionInWeek(id):'';$('rankField').classList.toggle('hide',$('type').value==='service');$('delete').classList.toggle('hide',!id);$('type').disabled=!!id;$('editor').showModal()}$('weekSelect').onchange=e=>{e.target.value=monday(e.target.value);renderWeekly()};$('weeklyAddButton').onclick=()=>{const id=$('weeklyPick').value;if(!id)return;const arr=weekIds().slice();if(!arr.includes(id)){weekly[$('weekSelect').value]=insertAtRank(arr,id,$('weeklyInsertRank').value||arr.length+1);saveWeeks();renderWeekly()}};$('weeklyItems').onclick=e=>{const rem=e.target.closest('[data-remove-week]'),move=e.target.closest('[data-move]');if(rem){weekly[$('weekSelect').value]=weekIds().filter(id=>id!==rem.dataset.removeWeek);saveWeeks();renderWeekly()}if(move){let arr=weekIds(),i=arr.indexOf(move.dataset.id),j=i+(move.dataset.move==='up'?-1:1);if(j>=0&&j<arr.length)swapWeekly(arr[i],arr[j])}};$('weeklyItems').onchange=e=>{const rankInput=e.target.closest('[data-set-rank]');if(rankInput){const id=rankInput.dataset.setRank;weekly[$('weekSelect').value]=insertAtRank(weekIds(),id,rankInput.value);saveWeeks();renderWeekly();return}const el=e.target.closest('[data-week-status]');if(el){const x=data.find(x=>x.id===el.dataset.weekStatus);if(x){x.status=el.value;store();render()}}};let draggedId=null;$('weeklyItems').addEventListener('dragstart',e=>{const el=e.target.closest('[data-week-id]');if(el){draggedId=el.dataset.weekId;e.dataTransfer.setData('text/plain',draggedId);e.dataTransfer.effectAllowed='move';el.classList.add('dragging')}});$('weeklyItems').addEventListener('dragend',()=>{draggedId=null;document.querySelectorAll('.weeklyItem').forEach(x=>x.classList.remove('dragging','drop-target'))});$('weeklyItems').addEventListener('dragover',e=>{const el=e.target.closest('[data-week-id]');if(el){e.preventDefault();document.querySelectorAll('.weeklyItem').forEach(x=>x.classList.remove('drop-target'));el.classList.add('drop-target')}});$('weeklyItems').addEventListener('drop',e=>{const el=e.target.closest('[data-week-id]');if(!el||!draggedId)return;e.preventDefault();const arr=weekIds().slice(),a=arr.indexOf(draggedId),b=arr.indexOf(el.dataset.weekId);if(a!==-1&&b!==-1){arr.splice(a,1);arr.splice(b,0,draggedId);weekly[$('weekSelect').value]=arr;saveWeeks();renderWeekly()}draggedId=null});function weeklyCsv(){const lines=[['Rank','Week','Service / Initiative','Task / Deliverable','Status','Owner','Due date']];weekIds().forEach((id,i)=>{const x=data.find(v=>v.id===id);if(x)lines.push([i+1,$('weekSelect').value,ancestor(x).reverse().map(a=>a.title).join(' / '),x.title,x.status,x.owner,x.due])});return '\ufeff'+lines.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n')} $('weeklyExport').onclick=()=>{const b=new Blob([weeklyCsv()],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='proptech-weekly-'+$('weekSelect').value+'.csv';a.click();URL.revokeObjectURL(u)};$('weeklyCopy').onclick=()=>{const summary='Weekly priorities '+$('weekSelect').value+'\n'+weekIds().map((id,i)=>{let x=data.find(v=>v.id===id);return (i+1)+'. '+(x?.title||id)+' — '+(x?.owner||'Unassigned')+' ('+(x?.status||'')+')'}).join('\n');navigator.clipboard?.writeText(summary).then(()=>alert('Weekly priorities copied')).catch(()=>prompt('Copy summary:',summary))};document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{current=b.dataset.view;render()});['search','serviceFilter','ownerFilter','statusFilter'].forEach(k=>$(k).addEventListener('input',render));$('tree').onclick=e=>{const toggle=e.target.closest('[data-toggle]'),ed=e.target.closest('[data-edit]');if(toggle){const id=toggle.dataset.toggle;expanded.has(id)?expanded.delete(id):expanded.add(id);render()}if(ed)edit(ed.dataset.edit)};$('add').onclick=()=>edit(null);$('type').onchange=()=>{setParent();$('rankField').classList.toggle('hide',$('type').value==='service')};$('cancel').onclick=()=>$('editor').close();$('editform').onsubmit=e=>{e.preventDefault();let id=$('editId').value||'item-'+crypto.randomUUID(),old=data.find(x=>x.id===id),type=$('type').value,parent=$('parent').value||null;if(type!=='service'&&!parent)return alert('Choose a parent item');let obj={id,type,parent,title:$('summary').value.trim(),description:$('description').value.trim(),owner:$('owner').value.trim(),status:$('status').value,priority:$('priority').value,due:$('due').value};if(!obj.title)return;if(old)Object.assign(old,obj);else data.push(obj);if(type!=='service'){const raw=$('itemRank').value.trim(),current=weekIds().slice();if(raw){weekly[$('weekSelect').value]=insertAtRank(current,id,raw);saveWeeks()}else if(current.includes(id)){weekly[$('weekSelect').value]=current.filter(v=>v!==id);saveWeeks()}}expanded.add(parent);store();$('editor').close();render()};$('delete').onclick=()=>{let id=$('editId').value;let n=descendants(id).length;if(confirm('Delete this item and '+n+' child items?')){let ids=new Set([id,...descendants(id)]);data=data.filter(x=>!ids.has(x.id));store();$('editor').close();render()}};let boardDragId=null;let boardJustDropped=false;$('lanes').addEventListener('click',e=>{if(boardJustDropped){boardJustDropped=false;return}const editButton=e.target.closest('[data-board-edit]');if(editButton){edit(editButton.dataset.boardEdit);return}const ticket=e.target.closest('.ticket');if(ticket&&!e.target.closest('button, input, select')){edit(ticket.dataset.id);return}const btn=e.target.closest('[data-board-move]');if(!btn)return;const x=data.find(v=>v.id===btn.dataset.id);if(!x)return;const a=sortedBoard(x.status),i=a.findIndex(v=>v.id===x.id);const j=i+(btn.dataset.boardMove==='up'?-1:1);if(j<0||j>=a.length)return;moveBoard(x.id,x.status,null,j+1)});$('lanes').addEventListener('dragstart',e=>{const t=e.target.closest('.ticket');if(!t)return;boardDragId=t.dataset.id;e.dataTransfer.setData('text/plain',boardDragId);e.dataTransfer.effectAllowed='move';t.classList.add('dragging')});$('lanes').addEventListener('dragend',()=>{boardDragId=null;document.querySelectorAll('.ticket').forEach(x=>x.classList.remove('dragging','drop-target'));document.querySelectorAll('.lane').forEach(x=>x.classList.remove('drag-hover'))});$('lanes').addEventListener('dragover',e=>{const lane=e.target.closest('[data-lane]');if(!lane||!boardDragId)return;e.preventDefault();e.dataTransfer.dropEffect='move';document.querySelectorAll('.ticket').forEach(x=>x.classList.remove('drop-target'));document.querySelectorAll('.lane').forEach(x=>x.classList.remove('drag-hover'));const target=e.target.closest('.ticket');if(target?.dataset.id!==boardDragId)target?.classList.add('drop-target');else lane.classList.add('drag-hover')});$('lanes').addEventListener('drop',e=>{const lane=e.target.closest('[data-lane]');if(!lane||!boardDragId)return;e.preventDefault();boardJustDropped=true;const target=e.target.closest('.ticket');moveBoard(boardDragId,lane.dataset.lane,target?.dataset.id===boardDragId?null:target?.dataset.id||null);boardDragId=null});$('export').onclick=()=>{const backup={format:'proptech-backlog-backup-v2',items:data,weeks:weekly,board_order:boardOrder,exported_at:new Date().toISOString()};let blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='proptech-workspace-backup.json';a.click();URL.revokeObjectURL(u)};$('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{
+let weekly={};try{weekly=JSON.parse(localStorage.getItem(WEEK_KEY))||{}}catch{weekly={}};let data;try{const saved=JSON.parse(localStorage.getItem(KEY));data=Array.isArray(saved)?saved:structuredClone(seed)}catch{data=structuredClone(seed)};const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const store=()=>window.proptechCloudSave?window.proptechCloudSave():localStorage.setItem(KEY,JSON.stringify(data));const saveWeeks=()=>window.proptechCloudSave?window.proptechCloudSave():localStorage.setItem(WEEK_KEY,JSON.stringify(weekly));const monday=(d)=>{let a=new Date(d+'T12:00:00'),n=(a.getDay()+6)%7;a.setDate(a.getDate()-n);return a.getFullYear()+'-'+String(a.getMonth()+1).padStart(2,'0')+'-'+String(a.getDate()).padStart(2,'0')};const today=new Date();$('weekSelect').value=monday(today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0'));const weekIds=()=>weekly[$('weekSelect').value]||[];let expanded=new Set(seed.filter(v=>v.type!=='activity').map(v=>v.id));let current='hierarchy';function children(p){return data.filter(x=>x.parent===p)}function insertAtRank(ids,id,rank){let next=ids.filter(v=>v!==id);const position=Math.max(1,Math.min(next.length+1,Math.floor(Number(rank)||1)));next.splice(position-1,0,id);return next}const BOARD_KEY='proptech-demo-board-order-v1';let boardOrder=JSON.parse(localStorage.getItem(BOARD_KEY)||'[]');if(!Array.isArray(boardOrder))boardOrder=[];function sortedBoard(status){return data.filter(x=>x.type==='activity'&&x.status===status).sort((a,b)=>{const ai=boardOrder.indexOf(a.id),bi=boardOrder.indexOf(b.id);return (ai<0?1e8:ai)-(bi<0?1e8:bi)})}function saveBoard(){if(window.proptechCloudSave)window.proptechCloudSave();else localStorage.setItem(BOARD_KEY,JSON.stringify(boardOrder))}function moveBoard(id,status,beforeId=null,rank=null){const x=data.find(v=>v.id===id);if(!x||x.type!=='activity')return;const lanes=['Defining','In Progress','Blocked','Done'];if(!lanes.includes(status))return;let laneIds=sortedBoard(status).map(v=>v.id).filter(v=>v!==id);let at=beforeId&&laneIds.includes(beforeId)?laneIds.indexOf(beforeId):laneIds.length;if(rank!==null)at=Math.max(0,Math.min(laneIds.length,Math.floor(Number(rank)||1)-1));laneIds.splice(at,0,id);x.status=status;const other=lanes.flatMap(st=>st===status?laneIds:sortedBoard(st).map(v=>v.id).filter(v=>v!==id));boardOrder=other;saveBoard();store();render()}function positionInWeek(id){const i=weekIds().indexOf(id);return i<0?"":i+1}function descendants(id){return children(id).flatMap(x=>[x.id,...descendants(x.id)])}function ancestor(x){const out=[];while(x&&x.parent){x=data.find(a=>a.id===x.parent);if(x)out.push(x)}return out}function matches(x){let search=$('search').value.toLowerCase().trim(),svc=$('serviceFilter').value,own=$('ownerFilter').value,stat=$('statusFilter').value;let group=x.type==='service'?x.id:(ancestor(x).find(a=>a.type==='service')?.id);return (!svc||group===svc)&&(!own||x.owner===own)&&(!stat||x.status===stat)&&(!search||[x.title,x.description,x.owner,...ancestor(x).map(a=>a.title)].join(' ').toLowerCase().includes(search))}function visible(x){return matches(x)||descendants(x.id).some(i=>matches(data.find(v=>v.id===i)))}function drawItem(x){if(!visible(x))return '';let child=children(x.id),open=expanded.has(x.id);return `<div class="item"><div class="itemrow"><button class="expand" aria-label="Toggle children" data-toggle="${esc(x.id)}">${child.length?(open?'▾':'▸'):'·'}</button><span class="type ${x.type}">${x.type}</span><span class="name">${esc(x.title)}</span><span class="right"><span class="meta">${esc(x.owner)}</span><span class="pill ${x.status.toLowerCase().replace(' ','')}">${esc(x.status)}</span><button class="smallbtn" data-edit="${esc(x.id)}">Edit</button></span></div>${child.length&&open?`<div class="children">${child.map(drawItem).join('')}</div>`:''}</div>`}function filterOptions(){const s=$('serviceFilter').value,o=$('ownerFilter').value;const services=data.filter(x=>x.type==='service');$('serviceFilter').innerHTML='<option value="">All services</option>'+services.map(x=>`<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('');$('serviceFilter').value=s;const owners=[...new Set(data.map(x=>x.owner).filter(Boolean))].sort();$('ownerFilter').innerHTML='<option value="">All owners</option>'+owners.map(x=>`<option>${esc(x)}</option>`).join('');$('ownerFilter').value=o}function renderWeekly(){const week=$('weekSelect').value;let ids=weekIds().filter(id=>data.some(x=>x.id===id&&x.type!=='service'));if(JSON.stringify(ids)!==JSON.stringify(weekIds())){weekly[week]=ids;saveWeeks()}const options=data.filter(x=>x.type!=='service'&&!ids.includes(x.id));$('weeklyPick').innerHTML='<option value="">Select an initiative or activity...</option>'+options.map(x=>`<option value="${esc(x.id)}">${esc(x.type==='activity'?'↳ ':'')}${esc(x.title)}</option>`).join('');$('weeklyItems').innerHTML=ids.length?ids.map((id,i)=>{const x=data.find(v=>v.id===id);const parents=ancestor(x).reverse().map(a=>a.title).join(' → ');return `<div class="weeklyItem" draggable="true" data-week-id="${esc(id)}"><span class="weeklyDrag" title="Drag to reorder">⠿</span><input class="weeklyRank weeklyRankInput" type="number" min="1" max="${ids.length}" step="1" value="${i+1}" data-set-rank="${esc(id)}" aria-label="Weekly rank for ${esc(x.title)}" title="Change rank to reorder"><div><div class="weeklyName">${esc(x.title)}</div><div class="weeklyMeta">${esc(parents)} · ${esc(x.owner||'Unassigned')} · ${esc(x.type==='initiative'?'Initiative':'Activity')}</div></div><select data-week-status="${esc(id)}" aria-label="Status for ${esc(x.title)}">${['Defining','In Progress','Blocked','Done'].map(st=>`<option ${st===x.status?'selected':''}>${st}</option>`).join('')}</select><div class="weeklyActions"><button data-move="up" data-id="${esc(id)}" ${i===0?'disabled':''} title="Move up">↑</button><button data-move="down" data-id="${esc(id)}" ${i===ids.length-1?'disabled':''} title="Move down">↓</button><button data-remove-week="${esc(id)}" title="Remove from week">×</button></div></div>`}).join(''):'<div class="weeklyEmpty">No priorities selected for this week. Choose a backlog item above to get started.</div>'}function swapWeekly(id,other){let a=weekIds().slice(),i=a.indexOf(id),j=a.indexOf(other);if(i<0||j<0||i===j)return;[a[i],a[j]]=[a[j],a[i]];weekly[$('weekSelect').value]=a;saveWeeks();renderWeekly()}function render(){filterOptions();const count=k=>data.filter(x=>x.type===k).length;const active=data.filter(x=>x.type==='activity'&&x.status!=='Done');$('stats').innerHTML=[['Services',count('service')],['Initiatives',count('initiative')],['Activities',count('activity')],['Blocked activities',active.filter(x=>x.status==='Blocked').length]].map(([k,v])=>`<div class="stat"><small>${k}</small><b>${v}</b></div>`).join('');$('tree').innerHTML=data.filter(x=>x.type==='service').map(drawItem).join('')||'<div class="empty">No matching items</div>';let statuses=['Defining','In Progress','Blocked','Done'];$('lanes').innerHTML=statuses.map(st=>{const tasks=sortedBoard(st);return `<div class="lane" data-lane="${esc(st)}"><h3>${esc(st)} (${tasks.length})</h3>${tasks.map((x,i)=>`<div class="ticket" draggable="true" data-id="${esc(x.id)}"><div class="board-controls"><span class="board-rank">#${i+1}</span><div><button type="button" data-board-edit="${esc(x.id)}" title="Edit task" aria-label="Edit task">✎ Edit</button> <button type="button" data-board-move="up" data-id="${esc(x.id)}" title="Move up" ${i===0?'disabled':''}>↑</button> <button type="button" data-board-move="down" data-id="${esc(x.id)}" title="Move down" ${i===tasks.length-1?'disabled':''}>↓</button></div></div><b>${esc(x.title)}</b><small>${esc(x.owner)} · ${esc(data.find(a=>a.id===x.parent)?.title||'')}</small></div>`).join('')}<div class="caption" style="padding:8px 3px">Drop here to move to bottom</div></div>`}).join('');$('overviewTable').innerHTML='<table><thead><tr><th>Service</th><th>Initiatives</th><th>Activities</th><th>Completed</th></tr></thead><tbody>'+data.filter(x=>x.type==='service').map(x=>{let ii=children(x.id),aa=ii.flatMap(i=>children(i.id));return `<tr><td><b>${esc(x.title)}</b></td><td>${ii.length}</td><td>${aa.length}</td><td>${aa.filter(a=>a.status==='Done').length}/${aa.length}</td></tr>`}).join('')+'</tbody></table>';document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.view===current));['hierarchy','weekly','kanban','overview','settings'].forEach(v=>$(v).classList.toggle('hide',v!==current));renderWeekly()}function setParent(){let t=$('type').value,id=$('editId').value;let candidates=t==='activity'?data.filter(x=>x.type==='initiative'):t==='initiative'?data.filter(x=>x.type==='service'):[];const old=$('parent').value;$('parent').innerHTML=t==='service'?'<option value="">Top level</option>':`<option value="">Select parent...</option>`+candidates.filter(x=>x.id!==id&&!descendants(id).includes(x.id)).map(x=>`<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('');$('parent').value=old&&candidates.some(x=>x.id===old)?old:'';$('parent').disabled=t==='service'}function edit(id){const x=data.find(v=>v.id===id);$('editform').reset();$('editId').value=id||'';$('formTitle').textContent=id?'Edit item':'Create item';$('type').value=x?.type||'activity';setParent();$('parent').value=x?.parent||'';$('summary').value=x?.title||'';$('description').value=x?.description||'';$('owner').value=x?.owner||'';$('status').value=x?.status||'Defining';$('priority').value=x?.priority||'Medium';$('due').value=x?.due||'';$('itemRank').value=x?positionInWeek(id):'';$('rankField').classList.toggle('hide',$('type').value==='service');$('delete').classList.toggle('hide',!id);$('type').disabled=!!id;$('editor').showModal()}$('weekSelect').onchange=e=>{e.target.value=monday(e.target.value);renderWeekly()};$('weeklyAddButton').onclick=()=>{const id=$('weeklyPick').value;if(!id)return;const arr=weekIds().slice();if(!arr.includes(id)){weekly[$('weekSelect').value]=insertAtRank(arr,id,$('weeklyInsertRank').value||arr.length+1);saveWeeks();renderWeekly()}};$('weeklyItems').onclick=e=>{const rem=e.target.closest('[data-remove-week]'),move=e.target.closest('[data-move]');if(rem){weekly[$('weekSelect').value]=weekIds().filter(id=>id!==rem.dataset.removeWeek);saveWeeks();renderWeekly()}if(move){let arr=weekIds(),i=arr.indexOf(move.dataset.id),j=i+(move.dataset.move==='up'?-1:1);if(j>=0&&j<arr.length)swapWeekly(arr[i],arr[j])}};$('weeklyItems').onchange=e=>{const rankInput=e.target.closest('[data-set-rank]');if(rankInput){const id=rankInput.dataset.setRank;weekly[$('weekSelect').value]=insertAtRank(weekIds(),id,rankInput.value);saveWeeks();renderWeekly();return}const el=e.target.closest('[data-week-status]');if(el){const x=data.find(x=>x.id===el.dataset.weekStatus);if(x){x.status=el.value;store();render()}}};let draggedId=null;$('weeklyItems').addEventListener('dragstart',e=>{const el=e.target.closest('[data-week-id]');if(el){draggedId=el.dataset.weekId;e.dataTransfer.setData('text/plain',draggedId);e.dataTransfer.effectAllowed='move';el.classList.add('dragging')}});$('weeklyItems').addEventListener('dragend',()=>{draggedId=null;document.querySelectorAll('.weeklyItem').forEach(x=>x.classList.remove('dragging','drop-target'))});$('weeklyItems').addEventListener('dragover',e=>{const el=e.target.closest('[data-week-id]');if(el){e.preventDefault();document.querySelectorAll('.weeklyItem').forEach(x=>x.classList.remove('drop-target'));el.classList.add('drop-target')}});$('weeklyItems').addEventListener('drop',e=>{const el=e.target.closest('[data-week-id]');if(!el||!draggedId)return;e.preventDefault();const arr=weekIds().slice(),a=arr.indexOf(draggedId),b=arr.indexOf(el.dataset.weekId);if(a!==-1&&b!==-1){arr.splice(a,1);arr.splice(b,0,draggedId);weekly[$('weekSelect').value]=arr;saveWeeks();renderWeekly()}draggedId=null});function weeklyCsv(){const lines=[['Rank','Week','Service / Initiative','Task / Deliverable','Status','Owner','Due date']];weekIds().forEach((id,i)=>{const x=data.find(v=>v.id===id);if(x)lines.push([i+1,$('weekSelect').value,ancestor(x).reverse().map(a=>a.title).join(' / '),x.title,x.status,x.owner,x.due])});return '\ufeff'+lines.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n')} $('weeklyExport').onclick=()=>{const b=new Blob([weeklyCsv()],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='proptech-weekly-'+$('weekSelect').value+'.csv';a.click();URL.revokeObjectURL(u)};$('weeklyCopy').onclick=()=>{const summary='Weekly priorities '+$('weekSelect').value+'\n'+weekIds().map((id,i)=>{let x=data.find(v=>v.id===id);return (i+1)+'. '+(x?.title||id)+' — '+(x?.owner||'Unassigned')+' ('+(x?.status||'')+')'}).join('\n');navigator.clipboard?.writeText(summary).then(()=>alert('Weekly priorities copied')).catch(()=>prompt('Copy summary:',summary))};document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{current=b.dataset.view;render()});['search','serviceFilter','ownerFilter','statusFilter'].forEach(k=>$(k).addEventListener('input',render));$('tree').onclick=e=>{const toggle=e.target.closest('[data-toggle]'),ed=e.target.closest('[data-edit]');if(toggle){const id=toggle.dataset.toggle;expanded.has(id)?expanded.delete(id):expanded.add(id);render()}if(ed)edit(ed.dataset.edit)};$('add').onclick=()=>edit(null);$('type').onchange=()=>{setParent();$('rankField').classList.toggle('hide',$('type').value==='service')};$('cancel').onclick=()=>$('editor').close();$('editform').onsubmit=e=>{e.preventDefault();let id=$('editId').value||'item-'+crypto.randomUUID(),old=data.find(x=>x.id===id),type=$('type').value,parent=$('parent').value||null;if(type!=='service'&&!parent)return alert('Choose a parent item');let obj={id,type,parent,title:$('summary').value.trim(),description:$('description').value.trim(),owner:$('owner').value.trim(),status:$('status').value,priority:$('priority').value,due:$('due').value};if(!obj.title)return;if(old)Object.assign(old,obj);else data.push(obj);if(type!=='service'){const raw=$('itemRank').value.trim(),current=weekIds().slice();if(raw){weekly[$('weekSelect').value]=insertAtRank(current,id,raw);saveWeeks()}else if(current.includes(id)){weekly[$('weekSelect').value]=current.filter(v=>v!==id);saveWeeks()}}expanded.add(parent);store();$('editor').close();render()};$('delete').onclick=()=>{let id=$('editId').value;let n=descendants(id).length;if(confirm('Delete this item and '+n+' child items?')){let ids=new Set([id,...descendants(id)]);data=data.filter(x=>!ids.has(x.id));store();$('editor').close();render()}};let boardDragId=null;let boardJustDropped=false;$('lanes').addEventListener('click',e=>{if(boardJustDropped){boardJustDropped=false;return}const editButton=e.target.closest('[data-board-edit]');if(editButton){edit(editButton.dataset.boardEdit);return}const ticket=e.target.closest('.ticket');if(ticket&&!e.target.closest('button, input, select')){edit(ticket.dataset.id);return}const btn=e.target.closest('[data-board-move]');if(!btn)return;const x=data.find(v=>v.id===btn.dataset.id);if(!x)return;const a=sortedBoard(x.status),i=a.findIndex(v=>v.id===x.id);const j=i+(btn.dataset.boardMove==='up'?-1:1);if(j<0||j>=a.length)return;moveBoard(x.id,x.status,null,j+1)});$('lanes').addEventListener('dragstart',e=>{const t=e.target.closest('.ticket');if(!t)return;boardDragId=t.dataset.id;e.dataTransfer.setData('text/plain',boardDragId);e.dataTransfer.effectAllowed='move';t.classList.add('dragging')});$('lanes').addEventListener('dragend',()=>{boardDragId=null;document.querySelectorAll('.ticket').forEach(x=>x.classList.remove('dragging','drop-target'));document.querySelectorAll('.lane').forEach(x=>x.classList.remove('drag-hover'))});$('lanes').addEventListener('dragover',e=>{const lane=e.target.closest('[data-lane]');if(!lane||!boardDragId)return;e.preventDefault();e.dataTransfer.dropEffect='move';document.querySelectorAll('.ticket').forEach(x=>x.classList.remove('drop-target'));document.querySelectorAll('.lane').forEach(x=>x.classList.remove('drag-hover'));const target=e.target.closest('.ticket');if(target?.dataset.id!==boardDragId)target?.classList.add('drop-target');else lane.classList.add('drag-hover')});$('lanes').addEventListener('drop',e=>{const lane=e.target.closest('[data-lane]');if(!lane||!boardDragId)return;e.preventDefault();boardJustDropped=true;const target=e.target.closest('.ticket');moveBoard(boardDragId,lane.dataset.lane,target?.dataset.id===boardDragId?null:target?.dataset.id||null);boardDragId=null});$('export').onclick=()=>{let backup={format:'proptech-backlog-backup-v3',items:data,weeks:weekly,board_order:boardOrder,exported_at:new Date().toISOString()};let blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='proptech-workspace-backup.json';a.click();URL.revokeObjectURL(u)};$('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{
  try{
   if(!e.target.files?.length)return;
   const payload=JSON.parse(await e.target.files[0].text());
   const rows=Array.isArray(payload)?payload:payload.items;
-  if(!Array.isArray(rows)||rows.length===0||rows.some(x=>!['service','initiative','activity'].includes(x.type)||!x.id||!x.title))
-    throw Error('Invalid import: expected valid Services, Initiatives and Activities');
-  const allIds=new Set([...data.map(x=>x.id),...rows.map(x=>x.id)]);
-  if(rows.some(x=>x.type!=='service'&&!allIds.has(x.parent)))throw Error('Some activities/initiatives have missing parents');
-  const duplicates=rows.length-new Set(rows.map(x=>x.id)).size;
-  if(duplicates)throw Error('Import file contains duplicate item IDs');
-  const updates=rows.filter(x=>data.some(d=>d.id===x.id)).length;
-  const additions=rows.length-updates;
-  if(!confirm('Import '+rows.length+' items? '+additions+' new, '+updates+' updates. Existing unrelated items and prior weekly lists will be kept.'))return;
-  const byId=new Map(data.map(x=>[x.id,x]));
-  for(const item of rows)byId.set(item.id,item);
-  data=[...byId.values()];
-  let rankedCount=0;
+  if(!Array.isArray(rows)||!rows.length||rows.some(x=>!['service','initiative','activity','subtask'].includes(x.type)||!x.id||!x.title))throw Error('Invalid JSON structure');
+  const ids=new Set([...data.map(x=>x.id),...rows.map(x=>x.id)]);
+  if(rows.some(x=>x.type!=='service'&&!ids.has(x.parent)))throw Error('Some parent items are missing');
+  if(rows.length!==new Set(rows.map(x=>x.id)).size)throw Error('Duplicate item IDs in import');
+  const updated=rows.filter(x=>data.some(v=>v.id===x.id)).length;
+  if(!confirm('Import '+rows.length+' items? '+(rows.length-updated)+' new and '+updated+' updates. Existing unrelated items and weekly rankings will remain.'))return;
+  const byId=new Map(data.map(x=>[x.id,x]));rows.forEach(x=>byId.set(x.id,x));data=[...byId.values()];
   if(!Array.isArray(payload)){
-   if(payload.weeks&&typeof payload.weeks==='object'&&!Array.isArray(payload.weeks)){
-     for(const [wk,ids] of Object.entries(payload.weeks)){
-       if(/^\d{4}-\d{2}-\d{2}$/.test(wk)&&Array.isArray(ids)){
-         const old=Array.isArray(weekly[wk])?weekly[wk]:[];
-         weekly[wk]=[...new Set([...old,...ids.filter(id=>byId.has(id))])];
-       }
-     } saveWeeks();
-   }
-   if(Array.isArray(payload.board_order)){boardOrder=[...new Set([...boardOrder,...payload.board_order.filter(id=>byId.has(id))])];saveBoard();}
-   const incoming=Array.isArray(payload.weeklyRankings)?payload.weeklyRankings.slice().sort((a,b)=>a.rank-b.rank):[];
-   const newRanked=[...new Set(incoming.map(x=>x.id).filter(x=>byId.has(x)))];
-   if(newRanked.length){
-    const wk=$('weekSelect').value;
-    const old=Array.isArray(weekly[wk])?weekly[wk]:[];
-    weekly[wk]=[...old.filter(x=>!newRanked.includes(x)),...newRanked];
-    rankedCount=newRanked.length;
-    saveWeeks();
-   }
+   if(payload.weeks&&typeof payload.weeks==='object')for(const [wk,wids] of Object.entries(payload.weeks))if(/^\d{4}-\d{2}-\d{2}$/.test(wk)&&Array.isArray(wids))weekly[wk]=[...new Set([...(weekly[wk]||[]),...wids.filter(id=>byId.has(id))])];
+   if(Array.isArray(payload.weeklyRankings)){const ranked=[...payload.weeklyRankings].sort((a,b)=>a.rank-b.rank).map(x=>x.id).filter(id=>byId.has(id));const wk=$('weekSelect').value;weekly[wk]=[...(weekly[wk]||[]).filter(id=>!ranked.includes(id)),...new Set(ranked)];}
+   if(Array.isArray(payload.board_order))boardOrder=[...new Set([...boardOrder,...payload.board_order.filter(id=>byId.has(id))])];
   }
-  store();render();
-  alert('Import submitted: '+additions+' new items, '+updates+' updated. '+rankedCount+' ranked for the selected week. Refresh the page to verify cloud persistence.');
- }catch(err){alert('Import failed: '+err.message)}
- finally{e.target.value=''}
+  saveWeeks();saveBoard();store();render();
+  alert('Import submitted. Refresh to confirm persistence. Do not import again unless needed.');
+ }catch(err){alert('Import failed: '+err.message)}finally{e.target.value=''}
 };$('reset').onclick=()=>{if(window.proptechCloudSave){alert('Reset is disabled in the shared workspace.');return}if(confirm('Reset demo?')){data=structuredClone(seed);weekly={};boardOrder=[];saveBoard();saveWeeks();store();render()}};render();
 // Cloud activation only after verified Supabase session AND allowlisted database access.
 (async function connectCloud(){
@@ -74,24 +52,25 @@ let weekly={};try{weekly=JSON.parse(localStorage.getItem(WEEK_KEY))||{}}catch{we
  if(!cfg?.url||!cfg?.anonKey)return; // Offline fictional demo, not a shared workspace.
  const err=$('authError');
  if(!window.supabase?.createClient){err.textContent='Authentication library unavailable. Check network access.';return}
- const authLinkType=new URLSearchParams(window.location.hash.slice(1)).get('type');
- let settingNewPassword=authLinkType==='invite'||authLinkType==='recovery';
+ const authLinkType=new URLSearchParams(location.hash.slice(1)).get('type');let settingNewPassword=authLinkType==='invite'||authLinkType==='recovery';
  const client=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  let active=false,version=0,busy=false,queued=false,timer=null,subscription=null;
  function locked(message=''){active=false;window.proptechCloudSave=null;document.documentElement.classList.add('auth-pending');$('signout').classList.add('hide');err.textContent=message;if(subscription){client.removeChannel(subscription);subscription=null}}
  async function loadWorkspace(){
   const {data:row,error}=await client.from('workspace_state').select('items,weeks,board_order,updated_at').eq('id',1).single();
   if(error)throw error;
-  data=Array.isArray(row.items)?row.items:[];weekly=row.weeks||{};boardOrder=Array.isArray(row.board_order)?row.board_order:[];
+  data=Array.isArray(row.items)?row.items:[];weekly=row.weeks||{};boardOrder=Array.isArray(row.board_order)?row.board_order:[];version=row.updated_at;
   render();
  }
  async function flush(){
   if(!active||busy)return;
   busy=true;
-  try{while(queued&&active){queued=false;const payload={items:structuredClone(data),weeks:structuredClone(weekly),board_order:[...boardOrder]};
-   const {error}=await client.from('workspace_state').update(payload).eq('id',1);
+  try{while(queued&&active){queued=false;const payload={items:structuredClone(data),weeks:structuredClone(weekly),board_order:[...boardOrder],updated_at:new Date().toISOString()};
+   const {data:result,error}=await client.from('workspace_state').update(payload).eq('id',1).eq('updated_at',version).select('updated_at').maybeSingle();
    if(error)throw error;
-  }}catch(e){queued=false;alert('Cloud save failed: '+e.message+'\nYour latest change may not have been saved. Please reload before editing further.');locked('Connection/save failed. Sign in again after checking access.')}finally{busy=false}
+   if(!result)throw Error('Another team member saved a newer version. Export your current JSON backup, then refresh; your changes were NOT saved.');
+   version=result.updated_at;
+  }}catch(e){queued=false;active=false;window.proptechCloudSave=()=>alert('Save conflict: export JSON and refresh before making further changes.');alert('Cloud save stopped: '+e.message+'\nUse Export JSON to keep your unsaved changes before refreshing.');const banner=document.querySelector('.notice');if(banner)banner.textContent='SAVE CONFLICT: Export JSON now, then refresh. Your last change has NOT been saved.';}finally{busy=false}
  }
  function scheduleSave(){if(!active)return;queued=true;clearTimeout(timer);timer=setTimeout(flush,350)}
  async function unlock(){
@@ -108,7 +87,6 @@ let weekly={};try{weekly=JSON.parse(localStorage.getItem(WEEK_KEY))||{}}catch{we
      window.proptechCloudSave=()=>{alert('Viewer accounts cannot edit the backlog.');loadWorkspace()};
      for(const id of ['add','import','reset'])$(id)?.setAttribute('disabled','');
    }else window.proptechCloudSave=scheduleSave;
-   $('reset').disabled=true; $('reset').title='Shared workspace cannot be reset from the browser';
    $('signout').classList.remove('hide');
    document.documentElement.classList.remove('auth-pending');err.textContent='';
    const banner=document.querySelector('.notice');banner.textContent='Shared workspace · Signed in as '+user.email+' · Role: '+membership.role+'. Changes save to the shared database. Export regular backups.';
@@ -117,32 +95,416 @@ let weekly={};try{weekly=JSON.parse(localStorage.getItem(WEEK_KEY))||{}}catch{we
   }catch(e){locked('Access or database setup incomplete: '+e.message)}
  }
  function showPasswordSetup(message='Set your password to complete account activation.'){
-  document.documentElement.classList.add('auth-pending');
-  $('authForm').style.display='none';$('requestReset').style.display='none';$('passwordSetup').style.display='block';
-  err.textContent=message;
+  document.documentElement.classList.add('auth-pending');$('authForm').style.display='none';$('requestReset').style.display='none';$('passwordSetup').style.display='block';err.textContent=message;
  }
  client.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){settingNewPassword=true;showPasswordSetup()}});
- $('passwordSetup').addEventListener('submit',async e=>{
-  e.preventDefault();const p=$('newPassword').value;
-  if(p!==$('confirmPassword').value){err.textContent='Passwords do not match.';return}
-  if(p.length<12){err.textContent='Use at least 12 characters.';return}
-  err.textContent='Saving password…';
-  const {error}=await client.auth.updateUser({password:p});
-  if(error){err.textContent='Could not save password: '+error.message;return}
-  settingNewPassword=false;
-  window.history.replaceState(null,'',window.location.pathname+window.location.search);
-  $('passwordSetup').style.display='none';$('authForm').style.display='block';$('requestReset').style.display='block';
-  await unlock();
- });
- $('requestReset').addEventListener('click',async()=>{
-  const email=$('authEmail').value.trim();
-  if(!email){err.textContent='Enter your invited email address above first.';return}
-  err.textContent='Sending password setup email…';
-  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
-  err.textContent=error?'Unable to request a password setup link: '+error.message:'If this is an existing account, a password setup email has been sent. Open the latest email.';
- });
+ $('passwordSetup').addEventListener('submit',async e=>{e.preventDefault();const value=$('newPassword').value;if(value!==$('confirmPassword').value||value.length<12){err.textContent='Passwords must match and contain at least 12 characters.';return}err.textContent='Saving password…';const {error}=await client.auth.updateUser({password:value});if(error){err.textContent=error.message;return}settingNewPassword=false;history.replaceState(null,'',location.pathname+location.search);$('passwordSetup').style.display='none';$('authForm').style.display='block';$('requestReset').style.display='block';await unlock()});
+ $('requestReset').addEventListener('click',async()=>{const email=$('authEmail').value.trim();if(!email){err.textContent='Enter your invited email first.';return}err.textContent='Sending setup link…';const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});err.textContent=error?error.message:'If your account exists, a setup email has been sent.'});
  $('authForm').addEventListener('submit',async e=>{e.preventDefault();err.textContent='Signing in…';const {error}=await client.auth.signInWithPassword({email:$('authEmail').value.trim(),password:$('authPassword').value});if(error){err.textContent=error.message;return}await unlock()});
  $('signout').onclick=async()=>{clearTimeout(timer);if(queued)await flush();await client.auth.signOut();locked()};
- if(settingNewPassword){showPasswordSetup();}else await unlock();
+ if(settingNewPassword)showPasswordSetup();else await unlock();
 })();
+</script><script>
+/* Client-side privacy checks are helpful but cannot replace information classification. */
+(function () {
+  'use strict';
+  const el = id => document.getElementById(id);
+  const esc2 = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const RX = {
+    email: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,
+    phone: /(?<!\w)(?:\+46|0046|0)[\s().-]?(?:\d[\s().-]?){8,11}(?!\w)/g,
+    id: /\b(?:19|20)?\d{6}[-+]\d{4}\b/g,
+    ip: /\b(?:\d{1,3}\.){3}\d{1,3}\b/g,
+    fullName: /(?:\b(?:contact|kontakt|owner|assignee|responsible|ansvarig)\s*[:–-]\s*)([A-ZÅÄÖ][a-zåäö]+)\s+([A-ZÅÄÖ][a-zåäö]+)/g
+  };
+  function firstNames(owner) {
+    return String(owner || '').trim().split(/\s*(?:;|\/|,|&|\s+and\s+|\s+och\s+)\s*/i).map(part => {
+      const words = part.trim().split(/\s+/).filter(Boolean);
+      return words.length >= 2 && words.slice(0, 2).every(w => /^[A-ZÅÄÖa-zåäö'-]+$/.test(w)) ? words[0] : part.trim();
+    }).filter(Boolean).join(', ');
+  }
+  function flags(item) {
+    const text = [item.title || '', item.description || '', item.owner || ''].join(' \n ');
+    const result = [];
+    const tests = [
+      [RX.email, 'E-postadress'], [RX.phone, 'Telefonnummer'], [RX.id, 'Person-/identifieringsnummer'],
+      [RX.ip, 'IP-adress / intern teknisk detalj'], [RX.fullName, 'Möjligt fullständigt personnamn']
+    ];
+    for (const [rx, title] of tests) { rx.lastIndex = 0; if (rx.test(text)) result.push(title); rx.lastIndex = 0; }
+    if (/\b(?:password|passwd|api[\s_-]?key|private[\s_-]?key|secret|access[\s_-]?token)\b/i.test(text)) result.push('Möjlig lösenords-/nyckeluppgift');
+    if (firstNames(item.owner) !== String(item.owner || '').trim()) result.push('Efternamn i ansvarigfält');
+    return result;
+  }
+  function publicOwner(owner) { return firstNames(owner) || 'Unassigned'; }
+  function safeTitle(value) {
+    let title = String(value || '');
+    title = title.replace(RX.email, '[e-post dold]').replace(RX.phone, '[telefon dold]').replace(RX.id, '[ID dold]');
+    return title;
+  }
+  function knownNames() {
+    const pairs = new Map();
+    for (const item of data) String(item.owner || '').split(/[,;\/&]|\s+and\s+|\s+och\s+/i).forEach(person => {
+      const words = person.trim().split(/\s+/);
+      if (words.length === 2 && words.every(w => /^[A-ZÅÄÖ][a-zåäö'-]+$/.test(w))) pairs.set(words.join(' '), words[0]);
+    });
+    return [...pairs.entries()].sort((a,b) => b[0].length - a[0].length);
+  }
+  function anonymize() {
+    const names = knownNames();
+    let changed = 0;
+    for (const item of data) {
+      const before = JSON.stringify([item.owner,item.title,item.description]);
+      item.owner = firstNames(item.owner);
+      for (const field of ['title','description']) {
+        let text = String(item[field] || '');
+        for (const [full, first] of names) {
+          // Only names taken from the owner field are redacted automatically.
+          const escaped = full.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&');
+          text = text.replace(new RegExp('(^|[^\\p{L}])' + escaped + '(?=$|[^\\p{L}])', 'gu'), (match, prefix) => prefix + first);
+        }
+        item[field] = text.replace(RX.email,'[e-post borttagen]').replace(RX.phone,'[telefon borttagen]').replace(RX.id,'[ID borttaget]');
+      }
+      if (before !== JSON.stringify([item.owner,item.title,item.description])) changed++;
+    }
+    if (changed) { store(); render(); }
+    return changed;
+  }
+  function renderReview() {
+    const root = el('privacyReview'); if (!root) return;
+    const list = data.map(item => ({item, warnings: flags(item)})).filter(x => x.warnings.length);
+    root.innerHTML = '<div class="pt-row-between"><div><h3>Privacy review</h3><p class="muted">Automatiska varningar – inte en garanti att alla personuppgifter hittats.</p></div><button class="btn" id="bulkAnonymize" type="button">Anonymisera säkra träffar</button></div>' +
+      '<div class="pt-warning-block">' + list.length + ' av ' + data.length + ' uppgifter behöver granskas. Vanliga leverantörsnamn och aktiviteter blockeras inte.</div>' +
+      (list.length ? list.slice(0,40).map(v => '<button class="pt-review-item" data-privacy-edit="' + esc2(v.item.id) + '"><strong>' + esc2(safeTitle(v.item.title)) + '</strong><small>' + esc2(v.warnings.join(' · ')) + '</small><span>Granska ›</span></button>').join('') : '<p class="pt-success">Inga uppenbara träffar i den automatiska kontrollen.</p>');
+    el('bulkAnonymize').onclick = () => {
+      if (!confirm('Anonymisera upptäckta fullständiga namn i ansvarigfält och motsvarande kända namn i text, samt ta bort e-post, telefonnummer och identifieringsnummer? Exportera backup först. Andra risker kräver manuell granskning.')) return;
+      alert(anonymize() + ' uppgifter anonymiserades. Granska återstående varningar.');
+    };
+    root.onclick = e => { const b = e.target.closest('[data-privacy-edit]'); if (b) edit(b.dataset.privacyEdit); };
+  }
+  function formWarning() {
+    const box = el('privacyEditWarning'); if (!box) return;
+    const list = flags({title:el('summary').value,description:el('description').value,owner:el('owner').value});
+    box.className = list.length ? 'pt-warning-block' : 'pt-success';
+    box.textContent = list.length ? '⚠ Kontrollera före sparning: ' + list.join(', ') : 'Inga uppenbara känsliga uppgifter upptäckta.';
+  }
+  function setup() {
+    const form = el('editform'); if (!form || form.dataset.privacyInstalled) return;
+    form.dataset.privacyInstalled = '1';
+    const warning = document.createElement('p'); warning.id = 'privacyEditWarning'; warning.setAttribute('role','status');
+    form.querySelector('.dialogbottom')?.before(warning);
+    for (const id of ['summary','description','owner']) el(id)?.addEventListener('input',formWarning);
+    form.addEventListener('submit', e => {
+      const item = {title:el('summary').value,description:el('description').value,owner:el('owner').value};
+      const list = flags(item);
+      const sensitive = list.filter(v => ['E-postadress','Telefonnummer','Person-/identifieringsnummer','Möjlig lösenords-/nyckeluppgift'].includes(v));
+      if (sensitive.length) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        alert('Ta bort eller anonymisera följande innan sparning: ' + sensitive.join(', ')); formWarning(); return;
+      }
+      el('owner').value = firstNames(item.owner);
+      if (list.includes('Möjligt fullständigt personnamn') && !confirm('Texten kan innehålla ett efternamn. Har du kontrollerat den?')) {
+        e.preventDefault(); e.stopImmediatePropagation();
+      }
+    }, true);
+    const file = el('importFile'), old = file?.onchange;
+    if (file && old) file.onchange = async function(e) {
+      try {
+        if (e.target.files?.length) {
+          const json = JSON.parse(await e.target.files[0].text());
+          const items = Array.isArray(json) ? json : json.items;
+          if (Array.isArray(items)) {
+            const risk = items.filter(x => flags(x).length).length;
+            if (risk && !confirm(risk + ' importerade poster kan innehålla personuppgifter eller tekniskt känslig information. Fortsätta och granska dem efteråt?')) { e.target.value=''; return; }
+          }
+        }
+      } catch (err) { /* The original import handler reports invalid JSON. */ }
+      return old.call(this, e);
+    };
+  }
+  window.PropPrivacy = {flags, firstNames, publicOwner, safeTitle, anonymize, renderReview, formWarning, setup};
+  setup();
+})();
+
+</script><script>
+/* PropTech Workspace v7 — hierarchy, drilldown board, weekly progress and visual prioritization. */
+(function () {
+'use strict';
+const privacy = window.PropPrivacy;
+const h = value => esc(value);
+const cleanTitle = value => h(privacy.safeTitle(value));
+const cleanOwner = value => h(privacy.publicOwner(value));
+const byId = id => data.find(x => x.id === id);
+const statuses = ['Defining','In Progress','Blocked','Done'];
+const levelNames = {service:'Service', initiative:'Initiative', activity:'Task', subtask:'Subtask'};
+const oldRender = render;
+const oldEdit = edit;
+const oldSetParent = setParent;
+let boardMode = 'initiative';
+let boardFocus = null;
+let boardScope = '';
+let managerWeek = $('weekSelect').value;
+let firstExpand = false;
+const style = document.createElement('style');
+style.textContent = `
+#stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pt-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 18px}
+.pt-tools .pt-count{color:#876d65;font-size:13px}
+.pt-button{border:1px solid #e6d6cd;background:#fff;color:#572e28;border-radius:9px;padding:9px 12px;font-size:12px;font-weight:650;cursor:pointer}
+.pt-button:hover{background:#fff5ed;border-color:#e99263}.pt-button:focus-visible,.pt-action:focus-visible{outline:3px solid #efad74;outline-offset:2px}
+.pt-tree-row{display:flex;align-items:center;gap:9px;min-height:51px;padding:7px 9px;border-bottom:1px solid #f0ebe7}
+.pt-tree-row:hover{background:#fffaf6}.pt-tree-title{border:0;background:transparent;text-align:left;color:#4b2925;font-size:13px;font-weight:700;cursor:pointer;flex:1;min-width:100px}
+.pt-tree-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}.pt-quick{background:#fff4e9;border:1px solid #f4d1b4;color:#9b480f;font-weight:750;border-radius:8px;padding:7px 10px;font-size:11px;cursor:pointer}
+.pt-quick:hover{background:#ffe6d3}.pt-secondary{border:1px solid #ece1da;background:#fff;color:#79584a;border-radius:8px;padding:7px 9px;font-size:11px;cursor:pointer}
+.pt-private{font-size:11px;padding:3px 7px;border:1px solid #e7ae59;background:#fff2d8;color:#8b4c10;border-radius:99px;white-space:nowrap}
+.pt-breadcrumb{display:flex;align-items:center;gap:8px;font-size:12px;color:#896f62;flex-wrap:wrap;margin:6px 0 10px}.pt-breadcrumb button{border:0;background:none;color:#994c20;text-decoration:underline;cursor:pointer}
+.pt-board-toolbar{background:#fcf8f5;border:1px solid #f1e6df;border-radius:12px;padding:14px;margin:17px 0}
+.pt-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px}.pt-tab{border:1px solid #e5d8d0;background:#fff;border-radius:8px;padding:10px 13px;color:#6e4a3c;font-size:12px;cursor:pointer}
+.pt-tab[aria-pressed=true]{background:#6d332b;color:#fff;border-color:#6d332b;font-weight:750}.pt-scope{padding:10px 13px;border-radius:8px;border:1px solid #e5d8d0;background:#fff;max-width:100%;min-width:220px}
+.pt-board-caption{font-size:12px;color:#846f65;line-height:1.5;margin:5px 0}
+.pt-card{border:1px solid #e8e0dc;background:#fff;border-radius:12px;padding:13px 12px;margin:9px 0;box-shadow:0 2px 8px rgba(55,25,20,.045);cursor:grab;position:relative;min-width:0}
+.pt-card:hover{border-color:#d78d63;box-shadow:0 6px 18px rgba(74,30,18,.08)}.pt-card:active{cursor:grabbing}
+.pt-card.pt-lead{border-left:4px solid #ed6716;box-shadow:0 5px 16px rgba(208,93,23,.1)}.pt-card .pt-card-top{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.pt-card strong{display:block;color:#4f302b;font-size:13px;line-height:1.45;margin:9px 0 7px;overflow-wrap:anywhere}.pt-card small{display:block;color:#857168;font-size:11px;line-height:1.5}
+.pt-card .pt-card-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}.pt-card .pt-action{padding:6px 10px;border:1px solid #e6d8cd;border-radius:7px;background:#fff;color:#673b30;cursor:pointer;font-size:11px;font-weight:650}
+.pt-card .pt-action.pt-drill{background:#fff1e6;color:#9b4d19;border-color:#f7d8bb}.pt-chip{font-size:10px;color:#74554a;background:#f5eee9;padding:4px 8px;border-radius:6px}
+.pt-tag-first{font-size:10px;font-weight:750;color:#ad4c16;background:#fff0e0;border-radius:5px;padding:4px 6px}
+.pt-lane-empty{text-align:center;padding:24px 7px;font-size:12px;color:#9a8981;border:1px dashed #e3d7d0;border-radius:10px;margin-top:14px}
+.pt-progress-wrap{background:#f4f1ee;border-radius:99px;height:10px;overflow:hidden}.pt-progress-fill{height:100%;background:linear-gradient(90deg,#c9531b,#f79a49);border-radius:99px;transition:width .2s}
+.pt-report{padding:20px;border:1px solid #eaded6;background:#fffaf6;border-radius:14px;margin:18px 0}.pt-report-head{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.pt-report h3{font-size:17px;color:#4b2c26;margin:0 0 5px}.pt-report p{font-size:12px;color:#826a61;margin:0}.pt-report input[type=date]{padding:9px;border:1px solid #e9d4c5;border-radius:9px;background:#fff}
+.pt-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}.pt-metric{padding:14px;border:1px solid #efe2da;background:#fff;border-radius:11px}
+.pt-metric strong{display:block;font-size:25px;color:#492723}.pt-metric span{font-size:11px;color:#826a61}.pt-report-note{margin-top:12px!important;color:#8a6b57!important}
+.pt-week-bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;align-items:end;min-height:95px;margin:18px 0 4px}
+.pt-week-col{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:5px;min-height:95px;font-size:11px;color:#73564d}
+.pt-week-bar{height:var(--bar-height);min-height:5px;width:25px;border-radius:5px 5px 0 0;background:#d56a27}.pt-week-bar.is-current{background:#612c27}
+.pt-warning-block{padding:11px 13px;border:1px solid #e9b85b;border-radius:9px;background:#fff5dd;color:#754518;font-size:12px;line-height:1.55;margin:12px 0}
+.pt-success{padding:10px;border-radius:8px;background:#eef7ed;color:#397343;font-size:12px}.pt-review-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 9px;background:#fff;border:0;border-bottom:1px solid #f0e8e1;cursor:pointer;color:#512f29}
+.pt-review-item strong{flex:1}.pt-review-item small{flex:2;color:#927f70}.pt-review-item span{color:#c25a1b}.pt-row-between{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.pt-privacy-panel{margin-top:24px;padding-top:22px;border-top:1px solid #ece3dd}.pt-manager-service{display:flex;align-items:center;gap:12px;padding:9px 4px;border-bottom:1px solid #f1e8e1}.pt-manager-service .pt-svc-name{min-width:160px;max-width:260px;flex:1;font-size:12px;font-weight:700;color:#53342b}.pt-manager-service .pt-progress-wrap{width:35%;height:8px}.pt-manager-service .pt-svc-qty{font-size:11px;color:#896c5d;min-width:70px;text-align:right}
+@media(max-width:980px){#stats{grid-template-columns:repeat(3,minmax(0,1fr))}.pt-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pt-tree-right .meta{display:none}}
+@media(max-width:620px){#stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pt-metrics{grid-template-columns:1fr 1fr}.pt-tree-right{gap:4px}.pt-tree-row{gap:5px;padding:7px 4px}.pt-quick{font-size:10px;padding:6px}.pt-secondary{padding:6px}.pt-tree-right .pill{display:none}.pt-manager-service .pt-svc-name{min-width:100px}.pt-report{padding:13px}}
+`;
+document.head.appendChild(style);
+
+function kind(x){return levelNames[x.type] || x.type;}
+function childType(x){return x.type === 'service' ? 'initiative' : x.type === 'initiative' ? 'activity' : 'subtask';}
+function countDesc(id){return descendants(id).length;}
+function completionPct(items){return items.length ? Math.round(100*items.filter(x=>x.status==='Done').length/items.length) : 0;}
+function recordTransition(x,next){
+ if(!x || x.status===next)return;
+ const history=Array.isArray(x.statusHistory)?x.statusHistory:[];
+ history.push({from:x.status,to:next,at:new Date().toISOString()});
+ x.statusHistory=history;
+}
+function localWeek(iso){
+ const date=new Date(iso);if(Number.isNaN(date.getTime()))return null;
+ const day=date.toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm'});
+ return monday(day);
+}
+function historyCompleted(week){
+ let count=0;
+ for(const item of data)if(['activity','subtask'].includes(item.type)){
+   for(const event of item.statusHistory||[])if(event.to==='Done'&&localWeek(event.at)===week)count++;
+ }
+ return count;
+}
+function statusChanges(week){let total=0;for(const x of data)for(const e of x.statusHistory||[])if(localWeek(e.at)===week)total++;return total;}
+function showPercent(p){return '<div class="pt-progress-wrap"><div class="pt-progress-fill" style="width:'+p+'%"></div></div>';}
+
+// Contextual creation: Service -> Initiative -> Task -> Subtask (nested subtasks allowed).
+setParent = function(){
+ const t=$('type').value, id=$('editId').value, old=$('parent').value;
+ const allowed=t==='initiative'?['service']:t==='activity'?['initiative']:t==='subtask'?['activity','subtask']:[];
+ const descendantsOfSelf=id?descendants(id):[];
+ const candidates=data.filter(x=>allowed.includes(x.type)&&x.id!==id&&!descendantsOfSelf.includes(x.id));
+ $('parent').innerHTML=t==='service'?'<option value="">Top level</option>':'<option value="">Choose parent…</option>'+candidates.map(x=>'<option value="'+h(x.id)+'">'+h(kind(x)+' / '+privacy.safeTitle(x.title))+'</option>').join('');
+ $('parent').value=candidates.some(x=>x.id===old)?old:'';
+ $('parent').disabled=t==='service';
+};
+edit = function(id, quickParent, quickType){
+ oldEdit(id||null);
+ if(!id && quickParent){
+  const parent=byId(quickParent);
+  if(parent){$('type').value=quickType||childType(parent);setParent();$('parent').value=quickParent;$('formTitle').textContent='New '+levelNames[$('type').value]+' in '+privacy.safeTitle(parent.title);}
+ }
+ privacy.formWarning();
+};
+drawItem = function(x){
+ if(!visible(x))return '';
+ const ch=children(x.id),isOpen=expanded.has(x.id),quick=childType(x),review=privacy.flags(x),leaf=x.type==='subtask'&&!ch.length;
+ const icon=ch.length?(isOpen?'▾':'▸'):'+';
+ return '<div class="item" data-type="'+h(x.type)+'"><div class="pt-tree-row">'+
+ '<button class="expand" data-toggle="'+h(x.id)+'" aria-label="Expand/collapse">'+icon+'</button>'+
+ '<span class="type '+h(x.type)+'">'+h(kind(x))+'</span>'+
+ '<button class="pt-tree-title" data-tree-title="'+h(x.id)+'" title="Click to expand or collapse">'+cleanTitle(x.title)+'</button>'+
+ (review.length?'<span class="pt-private" title="'+h(review.join(' · '))+'">⚠ Review</span>':'')+
+ '<div class="pt-tree-right"><span class="meta">'+cleanOwner(x.owner)+'</span><span class="pill '+h(x.status.toLowerCase().replace(' ',''))+'">'+h(x.status)+'</span>'+
+ '<button class="pt-quick" data-quick-add="'+h(x.id)+'">+ '+h(levelNames[quick])+'</button>'+
+ '<button class="pt-secondary" data-go-board="'+h(x.id)+'">Board</button>'+
+ '<button class="pt-secondary" data-edit="'+h(x.id)+'">Edit</button></div></div>'+
+ (ch.length&&isOpen?'<div class="children">'+ch.map(drawItem).join('')+'</div>':'')+'</div>';
+};
+
+function setupTree(){
+ if(!$('treeExpandTools')){
+   const tools=document.createElement('div');tools.id='treeExpandTools';tools.className='pt-tools';
+   tools.innerHTML='<span class="pt-count">Tip: click a parent name to expand, or + to create an item directly underneath it.</span><div><button class="pt-button" id="expandAll" type="button">Expand all folders</button> <button class="pt-button" id="collapseAll" type="button">Collapse all</button></div>';
+   $('tree').before(tools);
+   $('expandAll').onclick=()=>{expanded=new Set(data.filter(x=>children(x.id).length).map(x=>x.id));render()};
+   $('collapseAll').onclick=()=>{expanded.clear();render()};
+ }
+}
+$('tree').addEventListener('click',e=>{
+ const add=e.target.closest('[data-quick-add]'),name=e.target.closest('[data-tree-title]'),go=e.target.closest('[data-go-board]');
+ if(!add&&!name&&!go)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(add){const x=byId(add.dataset.quickAdd);if(x)edit(null,x.id,childType(x));return;}
+ if(name){const id=name.dataset.treeTitle;expanded.has(id)?expanded.delete(id):expanded.add(id);render();return;}
+ if(go){const x=byId(go.dataset.goBoard);if(!x)return;boardFocus=x.id;boardMode=childType(x);current='kanban';render();}
+},true);
+
+// The existing Kanban drag handler continues to work; these helpers make all levels draggable.
+function boardCandidates(){
+ let list=data.filter(x=>x.type===boardMode);
+ if(boardFocus)list=list.filter(x=>x.parent===boardFocus);
+ if(boardScope){const allowed=new Set([boardScope,...descendants(boardScope)]);list=list.filter(x=>allowed.has(x.id));}
+ return list;
+}
+function sortedCandidates(status){
+ return boardCandidates().filter(x=>x.status===status).sort((a,b)=>{
+  const ia=boardOrder.indexOf(a.id),ib=boardOrder.indexOf(b.id);
+  return (ia<0?999999:ia)-(ib<0?999999:ib);
+ });
+}
+moveBoard=function(id,status,beforeId=null,rank=null){
+ const row=byId(id);if(!row||!['initiative','activity','subtask'].includes(row.type)||!statuses.includes(status))return;
+ const snapshot=boardCandidates(),visibleIds=new Set(snapshot.map(x=>x.id));
+ const lane=sortedCandidates(status).map(x=>x.id).filter(x=>x!==id);
+ let index=beforeId&&lane.includes(beforeId)?lane.indexOf(beforeId):lane.length;
+ if(rank!==null)index=Math.max(0,Math.min(lane.length,Number(rank)-1));
+ lane.splice(index,0,id);
+ recordTransition(row,status);row.status=status;
+ const all=statuses.flatMap(s=>s===status?lane:sortedCandidates(s).map(x=>x.id).filter(x=>x!==id));
+ boardOrder=[...boardOrder.filter(existing=>!visibleIds.has(existing)&&existing!==id),...new Set(all)];
+ saveBoard();store();render();
+};
+function boardNext(x){return x.type==='initiative'?'activity':x.type==='activity'?'subtask':'subtask';}
+function boardCount(x){return children(x.id).length;}
+function drawTicket(x,index){
+ const amount=boardCount(x),canDrill=x.type!=='subtask'||amount>0,found=privacy.flags(x);
+ const parent=byId(x.parent);
+ return '<div class="ticket pt-card '+(index===0?'pt-lead':'')+'" draggable="true" data-id="'+h(x.id)+'">'+
+ '<div class="pt-card-top"><span class="pt-chip">'+h(kind(x))+'</span>'+(index===0?'<span class="pt-tag-first">Top of lane</span>':'')+(found.length?'<span class="pt-private">⚠ Review</span>':'')+'</div>'+
+ '<strong>'+cleanTitle(x.title)+'</strong><small>'+cleanOwner(x.owner)+(parent?' · '+cleanTitle(parent.title):'')+(x.due?' · Due '+h(x.due):'')+'</small>'+
+ '<div class="pt-card-actions">'+(canDrill?'<button type="button" class="pt-action pt-drill" data-board-drill="'+h(x.id)+'">Open '+h(levelNames[boardNext(x)])+'s ('+amount+')</button>':'')+
+ '<button class="pt-action" type="button" data-board-edit="'+h(x.id)+'">Edit</button></div></div>';
+}
+function renderBoard(){
+ const boardTitle=document.querySelector('#kanban .panelHead h2'); if(boardTitle)boardTitle.textContent='Workflow board · '+({initiative:'Initiatives',activity:'Tasks',subtask:'Subtasks'}[boardMode]||'');
+ if(!$('kbToolbar')){
+  const host=document.createElement('div');host.id='kbToolbar';host.className='pt-board-toolbar';
+  $('lanes').before(host);
+ }
+ const host=$('kbToolbar');
+ let crumb='<button type="button" data-board-home>All '+h(levelNames[boardMode])+'s</button>';
+ if(boardFocus){const item=byId(boardFocus);const parents=item?[...ancestor(item).reverse(),item]:[];crumb='<button type="button" data-board-home>All initiatives</button>'+parents.map(a=>' › <button type="button" data-board-parent="'+h(a.id)+'">'+cleanTitle(a.title)+'</button>').join('');}
+ const scopeOpts=data.filter(x=>['service','initiative'].includes(x.type)).map(x=>'<option value="'+h(x.id)+'" '+(x.id===boardScope?'selected':'')+'>'+h(kind(x)+' · '+privacy.safeTitle(x.title))+'</option>').join('');
+ host.innerHTML='<div class="pt-tabs">'+[['initiative','Initiatives'],['activity','Tasks / Activities'],['subtask','Subtasks']].map(([mode,label])=>'<button class="pt-tab" data-kb-mode="'+mode+'" aria-pressed="'+(boardMode===mode)+'">'+label+'</button>').join('')+'</div>'+
+ '<div class="pt-row-between"><div class="pt-breadcrumb">'+crumb+'</div><select class="pt-scope" id="kbScope"><option value="">All services / initiatives</option>'+scopeOpts+'</select></div>'+
+ '<p class="pt-board-caption">Drag cards to reorder visually or move between statuses. No rank numbers here – top cards are highlighted. Click “Open” to drill into a parent.</p>';
+ $('lanes').innerHTML=statuses.map(s=>{
+   const items=sortedCandidates(s);
+   return '<div class="lane" data-lane="'+h(s)+'"><h3>'+h(s)+' ('+items.length+')</h3>'+
+    (items.length?items.map(drawTicket).join(''):'<div class="pt-lane-empty">Drop an item here</div>')+
+    '<div class="caption" style="padding:8px 3px">Drop here to move to bottom</div></div>';
+ }).join('');
+}
+$('kanban').addEventListener('click',e=>{
+ const mode=e.target.closest('[data-kb-mode]'),home=e.target.closest('[data-board-home]'),parent=e.target.closest('[data-board-parent]'),drill=e.target.closest('[data-board-drill]');
+ if(!mode&&!home&&!parent&&!drill)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(mode){boardMode=mode.dataset.kbMode;boardFocus=null;}
+ if(home){boardMode='initiative';boardFocus=null;}
+ if(parent){const x=byId(parent.dataset.boardParent);if(x){boardFocus=x.id;boardMode=childType(x);}}
+ if(drill){const x=byId(drill.dataset.boardDrill);if(x){boardFocus=x.id;boardMode=boardNext(x);}}
+ render();
+},true);
+$('kanban').addEventListener('change',e=>{if(e.target.id==='kbScope'){boardScope=e.target.value;boardFocus=null;render();}},true);
+
+function weekMetrics(week){
+ const ids=Array.isArray(weekly[week])?weekly[week]:[];
+ const planned=ids.map(byId).filter(Boolean);
+ const tasks=data.filter(x=>['activity','subtask'].includes(x.type));
+ const donePlanned=planned.filter(x=>x.status==='Done').length;
+ const blocked=planned.filter(x=>x.status==='Blocked').length;
+ const doneTotal=tasks.filter(x=>x.status==='Done').length;
+ return {planned:planned.length,donePlanned,blocked,percent:completionPct(planned),doneTotal,taskTotal:tasks.length,completed:historyCompleted(week),changes:statusChanges(week)};
+}
+function metricBox(value,label){return '<div class="pt-metric"><strong>'+h(value)+'</strong><span>'+h(label)+'</span></div>';}
+function metricsHtml(week,caption){
+ const m=weekMetrics(week);
+ return '<div class="pt-report-head"><div><h3>'+h(caption)+'</h3><p>Week starting '+h(week)+'</p></div></div>'+
+ '<div class="pt-metrics">'+metricBox(m.donePlanned+'/'+m.planned,'Weekly priorities done')+metricBox(m.percent+'%','Weekly completion (current)')+metricBox(m.completed,'Marked Done during week')+metricBox(m.blocked,'Blocked weekly priorities')+'</div>'+showPercent(m.percent)+
+ '<p class="pt-report-note">Historical “Done” and status-change numbers start from new changes made after this feature was installed. Imported Done tasks have no known completion date.</p>';
+}
+function renderWeekSummary(){
+ let root=$('weeklyProgress');if(!root){root=document.createElement('div');root.id='weeklyProgress';root.className='pt-report';$('weeklyItems').before(root);}
+ root.innerHTML=metricsHtml($('weekSelect').value,'Weekly progress');
+}
+function previousWeeks(base){
+ const date=new Date(base+'T12:00:00');const a=[];
+ for(let i=4;i>=0;i--){const d=new Date(date);d.setDate(d.getDate()-i*7);a.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));}
+ return a;
+}
+function serviceRow(service){
+ const items=descendants(service.id).map(byId).filter(x=>x&&['activity','subtask'].includes(x.type));
+ const completed=items.filter(x=>x.status==='Done').length,pct=completionPct(items);
+ return '<div class="pt-manager-service"><span class="pt-svc-name">'+cleanTitle(service.title)+'</span>'+showPercent(pct)+'<span class="pt-svc-qty">'+completed+'/'+items.length+' done</span></div>';
+}
+function renderManager(){
+ let root=$('managerProgress');if(!root){root=document.createElement('div');root.id='managerProgress';root.className='pt-report';$('overviewTable').before(root);}
+ const m=weekMetrics(managerWeek),weeksList=previousWeeks(managerWeek);
+ const bars=weeksList.map(week=>{const n=historyCompleted(week);const max=Math.max(1,...weeksList.map(historyCompleted));return '<div class="pt-week-col"><strong>'+n+'</strong><div class="pt-week-bar '+(week===managerWeek?'is-current':'')+'" style="--bar-height:'+Math.max(5,Math.round(65*n/max))+'px"></div><small>'+week.slice(5)+'</small></div>'}).join('');
+ root.innerHTML='<div class="pt-report-head"><div><h3>Manager progress</h3><p>Weekly delivery, current workload and completed activities</p></div><label>Week <input type="date" id="managerWeek" value="'+h(managerWeek)+'"></label></div>'+
+ '<div class="pt-metrics">'+metricBox(m.doneTotal+'/'+m.taskTotal,'Tasks & subtasks done overall')+metricBox(m.completed,'Marked Done this week')+metricBox(m.changes,'Status changes this week')+metricBox(m.blocked,'Weekly blocked')+'</div>'+
+ '<h4 style="margin:18px 0 4px;color:#604039">Completed items by week</h4><div class="pt-week-bars">'+bars+'</div>'+
+ '<h4 style="margin:20px 0 7px;color:#604039">Progress by service</h4>'+data.filter(x=>x.type==='service').map(serviceRow).join('')+
+ '<p class="pt-report-note">Week-based completion history is captured from now onward; current percentages include older imported statuses.</p>';
+ const table=$('overviewTable');table.innerHTML='';
+}
+$('overview').addEventListener('change',e=>{if(e.target.id==='managerWeek'){managerWeek=monday(e.target.value);renderManager();}},true);
+
+// Log status transitions for genuine weekly history; old data is not retroactively dated.
+$('weeklyItems').addEventListener('change',e=>{
+ const item=e.target.closest('[data-week-status]');if(!item)return;
+ const row=byId(item.dataset.weekStatus);if(row)recordTransition(row,item.value);
+},true);
+$('editform').addEventListener('submit',e=>{
+ const id=$('editId').value,row=byId(id);
+ if(row)recordTransition(row,$('status').value);
+},true);
+
+function updatePrivacyPanel(){
+ if(!$('privacyReview')){
+   const div=document.createElement('div');div.id='privacyReview';div.className='pt-privacy-panel';$('settings').querySelector('.panel')?.appendChild(div);
+ }
+ privacy.renderReview();
+}
+function initialize(){
+ const type=$('type');if(!Array.from(type.options).some(x=>x.value==='subtask'))type.add(new Option('Subtask','subtask'));
+ const eyebrow=document.querySelector('header .eyebrow');if(eyebrow)eyebrow.textContent='PROPTECH / TEAM WORKSPACE';
+ const footnote=document.querySelector('#kanban .panelHead .caption');if(footnote)footnote.textContent='Filter by hierarchy, open a parent and drag cards to reorder or change status.';
+ if(!firstExpand&&data.length>15){data.filter(x=>x.type==='service').forEach(x=>expanded.add(x.id));firstExpand=true;}
+}
+render = function(){
+ initialize();oldRender();setupTree();renderBoard();renderWeekSummary();renderManager();updatePrivacyPanel();
+ $('stats').innerHTML=[['Services',data.filter(x=>x.type==='service').length],['Initiatives',data.filter(x=>x.type==='initiative').length],['Tasks',data.filter(x=>x.type==='activity').length],['Subtasks',data.filter(x=>x.type==='subtask').length],['Blocked',data.filter(x=>['activity','subtask'].includes(x.type)&&x.status==='Blocked').length]].map(([k,v])=>'<div class="stat"><small>'+h(k)+'</small><b>'+v+'</b></div>').join('');
+};
+
+// Always refresh the privacy indicator when the user opens the existing editor.
+const editorButton=$('editor');
+editorButton?.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>privacy.formWarning(),0)});
+render();
+})();
+
 </script></body></html>
