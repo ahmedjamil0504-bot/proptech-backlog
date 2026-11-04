@@ -556,19 +556,68 @@ const prevRender=render;
 render=function(){recalcOwnerText();prevRender();renderManagerByPerson();renderDirectory();renderInboxIcon()};
 function swedishWeek(iso){const d=new Date(iso);if(Number.isNaN(d.getTime()))return null;return monday(d.toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm'}))}
 function toPersonItems(owner){return timeEntries().filter(x=>!owner||assignedTo(x,owner))}
-function renderManagerByPerson(){let host=$8('managerProgress');if(!host)return;
- let items=toPersonItems(personFilter),tasks=items.filter(x=>['activity','subtask'].includes(x.type));
- const planned=(weekly[weekFilter]||[]).map(findItem).filter(x=>x&&(!personFilter||assignedTo(x,personFilter)));
+
+let managerPeriodMode='week';
+let managerStartDay=weekFilter;
+let managerMonth=weekFilter.slice(0,7);
+function validISODate(value){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const d=new Date(value+'T12:00:00Z');
+ return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===value;
+}
+function shiftISODate(value,days){
+ const d=new Date(value+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);
+ return d.toISOString().slice(0,10);
+}
+function managerPeriod(){
+ if(managerPeriodMode==='month'){
+  const month=/^\d{4}-(?:0[1-9]|1[0-2])$/.test(managerMonth)?managerMonth:new Date().toISOString().slice(0,7);
+  const start=month+'-01';
+  const end=month.slice(5)==='12'?(Number(month.slice(0,4))+1)+'-01-01':month.slice(0,4)+'-'+String(Number(month.slice(5))+1).padStart(2,'0')+'-01';
+  return {start,end,label:month,kind:'month'};
+ }
+ const start=validISODate(managerStartDay)?managerStartDay:new Date().toISOString().slice(0,10);
+ return {start,end:shiftISODate(start,7),kind:'week'};
+}
+function stockholmDay(timestamp){
+ const date=new Date(timestamp);
+ return Number.isNaN(date.getTime())?null:date.toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm'});
+}
+function inManagerPeriod(timestamp,period){
+ const day=stockholmDay(timestamp);
+ return !!day&&day>=period.start&&day<period.end;
+}
+function selectedPriorities(period,person){
+ const ids=new Set();
+ for(const [start,list] of Object.entries(weekly)){
+   if(!validISODate(start)||!Array.isArray(list))continue;
+   if(start<period.end&&shiftISODate(start,7)>period.start)for(const id of list)ids.add(id);
+ }
+ return [...ids].map(findItem).filter(x=>x&&(!person||assignedTo(x,person)));
+}
+function renderManagerByPerson(){
+ const host=$8('managerProgress');if(!host)return;
+ const period=managerPeriod();
+ const entries=toPersonItems(personFilter),tasks=entries.filter(x=>['activity','subtask'].includes(x.type));
+ const planned=selectedPriorities(period,personFilter);
  const done=planned.filter(x=>x.status==='Done').length,blocked=planned.filter(x=>x.status==='Blocked').length;
- const completed=tasks.filter(x=>(x.statusHistory||[]).some(ev=>ev.to==='Done'&&swedishWeek(ev.at)===weekFilter));
+ const completed=tasks.map(item=>({item,events:(item.statusHistory||[]).filter(event=>event.to==='Done'&&inManagerPeriod(event.at,period))}))
+  .filter(row=>row.events.length).sort((a,b)=>new Date(b.events.at(-1).at)-new Date(a.events.at(-1).at));
  const doneTotal=tasks.filter(x=>x.status==='Done').length;
- host.innerHTML='<div class="pt-report-head"><div><h3>Manager progress · by owner</h3><p>Shared tasks appear for every assigned person. Historical imported completion dates are unknown.</p></div></div>'+
- '<div class="p8-filterbar"><label>Person <select id="p8ManagerOwner"><option value="">All team</option>'+team.filter(x=>x.active).map(x=>'<option value="'+h8(x.slug)+'" '+(personFilter===x.slug?'selected':'')+'>'+h8(x.display_name)+'</option>').join('')+'</select></label><label>Week starting <input type="date" id="p8ManagerWeek" value="'+h8(weekFilter)+'"></label></div>'+
- '<div class="p8-miniMetrics">'+[[done+'/'+planned.length,'Weekly priorities done'],[planned.length?Math.round(done/planned.length*100)+'%':'—','Current weekly completion'],[completed.length,'Marked Done this week'],[blocked,'Blocked priorities']].map(([v,k])=>'<div class="p8-miniMetric"><strong>'+h8(v)+'</strong><small>'+h8(k)+'</small></div>').join('')+'</div>'+
- '<h4>Completed this week</h4>'+(completed.length?'<table class="p8-table"><thead><tr><th>Task / Subtask</th><th>Owner(s)</th><th>Current status</th></tr></thead><tbody>'+completed.map(x=>'<tr><td>'+h8(window.PropPrivacy?.safeTitle(x.title)||x.title)+'</td><td>'+h8(x.owner||'Unassigned')+'</td><td>'+h8(x.status)+'</td></tr>').join('')+'</tbody></table>':'<p class="p8-small">No recorded completion events for this person and week.</p>')+
- '<p class="p8-small">Overall: '+doneTotal+' of '+tasks.length+' assigned tasks/subtasks currently Done. “Done this week” is based on recorded status changes, not the imported Done state.</p>';
+ const selector=managerPeriodMode==='month'
+   ?'<label>Month <input type="month" id="p8ManagerMonth" value="'+h8(managerMonth)+'"></label>'
+   :'<label>Start date (any weekday) <input type="date" id="p8ManagerStart" value="'+h8(managerStartDay)+'"></label>';
+ host.innerHTML='<div class="pt-report-head"><div><h3>Manager progress · by owner</h3><p>See work completed over any seven-day window or calendar month.</p></div></div>'+
+ '<div class="p8-filterbar"><label>Person <select id="p8ManagerOwner"><option value="">All team</option>'+team.filter(x=>x.active).map(x=>'<option value="'+h8(x.slug)+'" '+(personFilter===x.slug?'selected':'')+'>'+h8(x.display_name)+'</option>').join('')+'</select></label>'+
+ '<label>Period <select id="p8ManagerPeriod"><option value="week" '+(managerPeriodMode==='week'?'selected':'')+'>7 days</option><option value="month" '+(managerPeriodMode==='month'?'selected':'')+'>Calendar month</option></select></label>'+selector+'</div>'+
+ '<p class="p8-small">Reporting period: '+h8(period.start)+' to '+h8(period.end)+' (end date excluded). A seven-day period may start on any weekday. Overlapping Weekly Priority Lists are combined without counting an item twice.</p>'+
+ '<div class="p8-miniMetrics">'+[[done+'/'+planned.length,'Priorities currently Done'],[planned.length?Math.round(done/planned.length*100)+'%':'—','Current priority completion'],[completed.length,'Marked Done during period'],[blocked,'Currently blocked priorities']].map(([v,k])=>'<div class="p8-miniMetric"><strong>'+h8(v)+'</strong><small>'+h8(k)+'</small></div>').join('')+'</div>'+
+ '<h4>Completed during selected period</h4>'+(completed.length?'<table class="p8-table"><thead><tr><th>Task / Subtask</th><th>Owner(s)</th><th>Completed on</th><th>Current status</th></tr></thead><tbody>'+completed.map(({item,events})=>'<tr><td>'+h8(window.PropPrivacy?.safeTitle(item.title)||item.title)+'</td><td>'+h8(item.owner||'Unassigned')+'</td><td>'+h8(dateTime(events.at(-1).at))+'</td><td>'+h8(item.status)+'</td></tr>').join('')+'</tbody></table>':'<p class="p8-small">No recorded Done status changes for this person and period.</p>')+
+ '<p class="p8-small">Overall: '+doneTotal+' of '+tasks.length+' currently assigned tasks/subtasks are Done. Status history is only available since tracking began. Dates use Stockholm local time; personal attribution reflects current owners, not historical assignments.</p>';
  host.querySelector('#p8ManagerOwner')?.addEventListener('change',e=>{personFilter=e.target.value;renderManagerByPerson()});
- host.querySelector('#p8ManagerWeek')?.addEventListener('change',e=>{weekFilter=monday(e.target.value);renderManagerByPerson()});
+ host.querySelector('#p8ManagerPeriod')?.addEventListener('change',e=>{managerPeriodMode=e.target.value==='month'?'month':'week';renderManagerByPerson()});
+ host.querySelector('#p8ManagerStart')?.addEventListener('change',e=>{if(validISODate(e.target.value)){managerStartDay=e.target.value;renderManagerByPerson()}});
+ host.querySelector('#p8ManagerMonth')?.addEventListener('change',e=>{if(/^\d{4}-(?:0[1-9]|1[0-2])$/.test(e.target.value)){managerMonth=e.target.value;renderManagerByPerson()}});
 }
 const settings=$8('settings')?.querySelector('.panel');
 const teamSection=document.createElement('section');teamSection.id='p8Directory';teamSection.className='p8-settings';settings?.appendChild(teamSection);
