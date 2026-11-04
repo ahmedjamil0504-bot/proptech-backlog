@@ -132,24 +132,41 @@ function stringFields(item){
  }
  return fields;
 }
-function flags(item){
- const result=[];
- const texts=stringFields(item);
- for(const {field,text} of texts){
-  if(!text)continue;
-  const checks=[[patterns.email,'E-postadress'],[patterns.phone,'Telefonnummer'],[patterns.id,'Person-/identifieringsnummer'],[patterns.ip,'IP-adress / intern teknisk detalj'],[patterns.money,'Pris eller ekonomisk uppgift'],[patterns.secret,'Möjlig lösenords-/nyckeluppgift']];
-  for(const [re,label] of checks){re.lastIndex=0;if(re.test(text))result.push(label+' ('+field+')');re.lastIndex=0;}
-  patterns.fullname.lastIndex=0;
-  let match;while((match=patterns.fullname.exec(text))!==null){
-   if(!commonNonNames.has(match[0])&&!(window.PropApprovedVendors||[]).some(v=>v.toLowerCase()===match[0].toLowerCase())){result.push('Möjligt fullständigt personnamn ('+field+')');break;}
-  }
-  patterns.vendor.lastIndex=0;
-  while((match=patterns.vendor.exec(text))!==null){
-   const supplier=match[1].trim().replace(/[.;,]+$/,'');
-   if(!(window.PropApprovedVendors||[]).some(v=>v.toLowerCase()===supplier.toLowerCase())){result.push('Leverantör ej verifierad ('+field+')');break;}
-  }
+// A capitalized phrase is not evidence that it is a person's full name.
+// Only known team first names, followed immediately by a plausible surname,
+// are treated as name candidates. In Settings, require stronger context.
+const fallbackFirstNames=['Ahmed','Christian','Linda','Rickard','Daniel','Beata','Lukas'];
+function personPair(text, field, live){
+ const first=new Set((window.PropTeamFirstNames||fallbackFirstNames).map(x=>String(x).toLocaleLowerCase('sv-SE')));
+ const known=new Set(knownNames().map(([full])=>full.toLocaleLowerCase('sv-SE')));
+ const rx=/(^|[^\p{L}])([A-ZÅÄÖ][\p{Ll}'’-]{1,})\s+([A-ZÅÄÖ][\p{Ll}'’-]{1,})(?=$|[^\p{L}])/gu;
+ let match;
+ while((match=rx.exec(text))!==null){
+   const name=match[2]+' '+match[3];
+   if(!first.has(match[2].toLocaleLowerCase('sv-SE')))continue;
+   if(commonNonNames.has(name))continue;
+   const before=text.slice(0,match.index+match[1].length);
+   const labeled=/(?:kontakt|contact|person|owner|ansvarig|assignee|assigned to|name|namn)\s*[:=-]\s*$/i.test(before);
+   const ownerField=/^(owner|owners)$/i.test(field);
+   if(live||labeled||ownerField||known.has(name.toLocaleLowerCase('sv-SE')))return true;
  }
- if(firstNames(item.owner)!==String(item.owner||'').trim())result.push('Efternamn i ansvarigfält');
+ return false;
+}
+function flags(item, options={}){
+ const live=!!options.live,result=[];
+ for(const {field,text} of stringFields(item)){
+   if(!text)continue;
+   const checks=[[patterns.email,'E-postadress'],[patterns.phone,'Telefonnummer'],[patterns.id,'Person-/identifieringsnummer'],[patterns.ip,'IP-adress / intern teknisk detalj'],[patterns.money,'Pris eller ekonomisk uppgift'],[patterns.secret,'Möjlig lösenords-/nyckeluppgift']];
+   for(const [re,label] of checks){re.lastIndex=0;if(re.test(text))result.push(label+' ('+field+')');re.lastIndex=0;}
+   if(personPair(text,field,live))result.push('Möjligt fullständigt personnamn ('+field+')');
+   patterns.vendor.lastIndex=0;
+   let match;while((match=patterns.vendor.exec(text))!==null){
+     const supplier=match[1].trim().replace(/[.;,]+$/,'');
+     if(!(window.PropApprovedVendors||[]).some(v=>v.toLowerCase()===supplier.toLowerCase())){
+       result.push('Leverantör ej verifierad ('+field+')');break;
+     }
+   }
+ }
  return [...new Set(result)];
 }
 function publicOwner(owner){return firstNames(owner)||'Unassigned'}
@@ -158,20 +175,15 @@ function knownNames(){const pairs=new Map();for(const item of data)String(item.o
 function redact(s,names){let text=String(s||'');for(const [full,first] of names){const escaped=full.replace(/[.*+?^$()|[\]{}\\]/g,'\\$&');text=text.replace(new RegExp('(^|[^\\p{L}])'+escaped+'(?=$|[^\\p{L}])','gu'),(_,prefix)=>prefix+first)}return text.replace(patterns.email,'[e-post borttagen]').replace(patterns.phone,'[telefon borttagen]').replace(patterns.id,'[ID borttaget]')}
 function anonymize(){const names=knownNames();let changed=0;for(const item of data){const old=JSON.stringify(item);item.owner=firstNames(item.owner);for(const field of ['title','description'])item[field]=redact(item[field],names);if(Array.isArray(item.comments))item.comments.forEach(c=>{c.body=redact(c.body,names)});if(JSON.stringify(item)!==old)changed++}if(changed){store();render()}return changed}
 function renderReview(){const root=el('privacyReview');if(!root)return;const risky=data.map(item=>({item,warnings:flags(item)})).filter(v=>v.warnings.length);
- root.innerHTML='<div class="pt-row-between"><div><h3>Privacy Review</h3><p class="muted">Granskar textfält och kommentarer. Träffar kan vara falska och automatiken kan missa uppgifter.</p></div><button class="btn" id="bulkAnonymize" type="button">Anonymisera säkra träffar</button></div>'+
- '<p class="pt-warning-block">'+risky.length+' av '+data.length+' objekt behöver granskning. Ett okänt leverantörsnamn kan bara verifieras mot er godkända leverantörslista.</p>'+
+ root.innerHTML='<div class="pt-row-between"><div><h3>Privacy Review</h3><p class="muted">Granskar textfält och kommentarer. Vanliga versalfraser är inte längre namnfynd. Nya namnvarningar stoppar inte sparning.</p></div><button class="btn" id="bulkAnonymize" type="button">Anonymisera säkra träffar</button></div>'+
+ '<p class="pt-warning-block">'+risky.length+' av '+data.length+' objekt behöver granskning. Varningslistan visar säkrare namnträffar och uttryckliga kontakt-, pris-, säkerhets- och leverantörsuppgifter.</p>'+
  (risky.length?risky.slice(0,80).map(v=>'<button class="pt-review-item" data-privacy-edit="'+esc2(v.item.id)+'"><strong>'+esc2(safeTitle(v.item.title))+'</strong><small>'+esc2(v.warnings.join(' · '))+'</small><span>Redigera ›</span></button>').join(''):'<p class="pt-success">Inga automatiska träffar. Manuell granskning krävs fortfarande.</p>');
  el('bulkAnonymize').onclick=()=>{if(!confirm('Exportera en backup innan du fortsätter. Detta tar bort upptäckta e-postadresser, telefonnummer och identifieringsnummer samt efternamn som vi känner till från Owner-fältet. Leverantörs- och prisuppgifter lämnas för manuell granskning. Fortsätta?'))return;alert(anonymize()+' poster anonymiserade. Granska återstående varningar.')};
  root.onclick=e=>{const btn=e.target.closest('[data-privacy-edit]');if(btn)edit(btn.dataset.privacyEdit)};
 }
-function formWarning(){const elWarn=el('privacyEditWarning');if(!elWarn)return;const current={title:el('summary')?.value||'',description:el('description')?.value||'',owner:el('owner')?.value||'',comments:[{body:el('newComment')?.value||''}]};const f=flags(current);elWarn.className=f.length?'pt-warning-block':'pt-success';elWarn.textContent=f.length?'⚠ Granska: '+f.join(' · '):'Inga uppenbara träffar. Manuell kontroll behövs fortfarande.'}
+function formWarning(){const elWarn=el('privacyEditWarning');if(!elWarn)return;const current={title:el('summary')?.value||'',description:el('description')?.value||'',owner:el('owner')?.value||'',comments:[{body:el('newComment')?.value||''}]};const f=flags(current,{live:true});elWarn.className=f.length?'pt-warning-block':'pt-success';elWarn.textContent=f.length?'⚠ Möjlig känslig information – kontrollera före sparning: '+f.join(' · '):'Inga uppenbara träffar. Manuell kontroll behövs fortfarande.'}
 function setup(){const form=el('editform');if(!form||form.dataset.privacyInstalled)return;form.dataset.privacyInstalled='yes';const warning=document.createElement('p');warning.id='privacyEditWarning';warning.setAttribute('role','status');form.querySelector('.dialogbottom')?.before(warning);form.addEventListener('input',formWarning);
- form.addEventListener('submit',e=>{const current={title:el('summary').value,description:el('description').value,owner:el('owner').value,comments:[{body:el('newComment')?.value||''}]};const f=flags(current);
-  const severe=f.filter(s=>/^(E-postadress|Telefonnummer|Person-\/identifieringsnummer|Möjlig lösenords-\/nyckeluppgift)/.test(s));
-  if(severe.length){e.preventDefault();e.stopImmediatePropagation();alert('Ta bort identifierande kontaktinformation eller hemligheter innan du sparar:\n'+severe.join('\n'));formWarning();return}
-  el('owner').value=firstNames(el('owner').value);
-  if(f.length&&!confirm('Privacy Review varnar för:\n'+f.join('\n')+'\n\nHar du granskat uppgifterna och bedömt att de får sparas?')){e.preventDefault();e.stopImmediatePropagation()}
- },true);
+ form.addEventListener('submit',()=>{formWarning();},true);
  const file=el('importFile'),old=file?.onchange;if(file&&old)file.onchange=async function(e){try{if(e.target.files?.length){const parsed=JSON.parse(await e.target.files[0].text());const rows=Array.isArray(parsed)?parsed:parsed.items;const risk=Array.isArray(rows)?rows.filter(x=>flags(x).length).length:0;if(risk&&!confirm(risk+' importerade objekt har möjliga integritetsrisker. Granska och anonymisera dessa manuellt. Fortsätta?')){e.target.value='';return}}}catch{}return old.call(this,e)};
 }
 window.PropPrivacy={flags,firstNames,publicOwner,safeTitle,anonymize,renderReview,formWarning,setup};setup();
@@ -467,7 +479,7 @@ const $8=id=>document.getElementById(id);
 const h8=s=>esc(String(s??''));
 const baseTeam=['Ahmed','Christian','Linda','Rickard','Daniel','Beata','Lukas'].map(display_name=>({slug:display_name.toLowerCase(),display_name,active:true}));
 let team=baseTeam, vendors=[], myIdentity=null, inbox=[], personFilter='',weekFilter=$8('weekSelect').value, loaded=false, busyTeam=false, auditBaseline=new Map();
-window.PropApprovedVendors=[];
+window.PropApprovedVendors=[];window.PropTeamFirstNames=baseTeam.map(x=>x.display_name);
 const now=()=>new Date().toISOString();
 const dateTime=s=>s?new Date(s).toLocaleString('sv-SE',{dateStyle:'short',timeStyle:'short'}):'Ej registrerat (äldre/importerat)';
 const getRole=()=>window.ProptechSession?.role||'viewer';
@@ -572,7 +584,7 @@ function renderVendors(){vendorSection.innerHTML='<div class="pt-row-between"><d
  $8('p8AddVendor')?.addEventListener('click',async()=>{const name=prompt('Vendor name exactly as approved');if(!name||!name.trim())return;const {error}=await window.ProptechClient.from('approved_vendors').insert({name:name.trim()});if(error)alert(error.message);else await refreshVendors()});
  vendorSection.querySelectorAll('[data-remove-vendor]').forEach(btn=>btn.onclick=async()=>{if(!confirm('Remove vendor from approved-name list?'))return;const {error}=await window.ProptechClient.from('approved_vendors').delete().eq('name',btn.dataset.removeVendor);if(error)alert(error.message);else await refreshVendors()});
 }
-async function refreshTeam(){if(!window.ProptechClient)return;const {data:rows,error}=await window.ProptechClient.from('team_directory').select('slug,display_name,active').order('display_name');if(error){console.warn('Cannot load team directory',error.message);return}team=rows||baseTeam;recalcOwnerText();render();}
+async function refreshTeam(){if(!window.ProptechClient)return;const {data:rows,error}=await window.ProptechClient.from('team_directory').select('slug,display_name,active').order('display_name');if(error){console.warn('Cannot load team directory',error.message);return}team=rows||baseTeam;window.PropTeamFirstNames=team.filter(x=>x.active).map(x=>x.display_name);recalcOwnerText();render();}
 async function refreshVendors(){if(!window.ProptechClient)return;const {data:rows,error}=await window.ProptechClient.from('approved_vendors').select('name').order('name');if(error)return;vendors=(rows||[]).map(x=>x.name);window.PropApprovedVendors=vendors;renderVendors();window.PropPrivacy?.renderReview()}
 const headerActions=document.querySelector('header .topactions');const noticeButton=document.createElement('button');noticeButton.id='p8NoticeBtn';noticeButton.className='p8-notice-button';noticeButton.type='button';noticeButton.textContent='🔔 Assignments';headerActions?.prepend(noticeButton);
 const inboxEl=document.createElement('aside');inboxEl.id='p8Inbox';inboxEl.className='p8-inbox';inboxEl.hidden=true;document.body.appendChild(inboxEl);
