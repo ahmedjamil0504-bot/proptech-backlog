@@ -7,7 +7,8 @@ const section=document.createElement("section");
 section.id="ptUserManagement";
 section.className="p8-settings";
 section.hidden=true;
-settings.appendChild(section);
+const directory=settings.querySelector("#p8Directory");
+if(directory)settings.insertBefore(section,directory);else settings.appendChild(section);
 const style=document.createElement("style");
 style.textContent=[
 "#ptUserManagement{margin-top:24px;padding-top:20px;border-top:1px solid #e4d7cf}",
