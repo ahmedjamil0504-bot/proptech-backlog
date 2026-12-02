@@ -103,14 +103,14 @@ async function request(action,options={}){
  if(data?.error)throw Error(data.error);
  return data;
 }
-async function load(){
+async function load(quiet=false){
  if(!isAdmin()||busy)return;
- busy=true;feedback("Loading users…",false);
+ busy=true;if(!quiet)feedback("Loading users…",false);
  try{
   const result=await request("list");
   entries=Array.isArray(result?.users)?result.users:[];
-  renderRows();feedback(entries.length+" authorized user(s) loaded",false);
- }catch(error){feedback(error.message,true)}
+  renderRows();if(!quiet)feedback(entries.length+" authorized user(s) loaded",false);return true;
+ }catch(error){feedback(error.message,true);return false}
  finally{busy=false}
 }
 async function invite(e){
@@ -122,13 +122,14 @@ async function invite(e){
  if(role==="admin"&&!confirm("Grant full administrator access to "+email+"?"))return;
  busy=true;const button=form.querySelector('button[type="submit"]');button.disabled=true;
  feedback("Sending invitation…",false);
+ let resultMessage="",resultError=false;
  try{
   const result=await request("invite",{email,role});
   form.reset();
-  feedback(result?.message||"Invitation requested. Check the recipient's mailbox.",false);
- }catch(error){feedback(error.message,true)}
+  resultMessage=result?.message||"Invitation requested. Check the recipient's mailbox.";
+ }catch(error){resultMessage=error.message;resultError=true}
  finally{busy=false;button.disabled=false}
- await load();
+ if(await load(true))feedback(resultMessage,resultError);
 }
 async function changeRole(id){
  if(busy)return;
@@ -137,20 +138,22 @@ async function changeRole(id){
  if(!roles.includes(role)||role===item.role)return feedback("Role is already "+item.role,false);
  if(!confirm("Change "+item.email+" from "+item.role+" to "+role+"?"))return;
  busy=true;feedback("Updating role…",false);
- try{const result=await request("set_role",{user_id:id,role});feedback(result.message||"Role updated",false)}
- catch(error){feedback(error.message,true)}
+ let resultMessage="",resultError=false;
+ try{const result=await request("set_role",{user_id:id,role});resultMessage=result.message||"Role updated"}
+ catch(error){resultMessage=error.message;resultError=true}
  finally{busy=false}
- await load();
+ if(await load(true))feedback(resultMessage,resultError);
 }
 async function removeAccess(id){
  if(busy)return;
  const item=entries.find(x=>x.id===id);if(!item)return;
  if(!confirm("Remove backlog access for "+item.email+"? The account and Tasks remain, but the user will no longer be allowed into the backlog."))return;
  busy=true;feedback("Removing access…",false);
- try{const result=await request("remove",{user_id:id});feedback(result.message||"Access removed",false)}
- catch(error){feedback(error.message,true)}
+ let resultMessage="",resultError=false;
+ try{const result=await request("remove",{user_id:id});resultMessage=result.message||"Access removed"}
+ catch(error){resultMessage=error.message;resultError=true}
  finally{busy=false}
- await load();
+ if(await load(true))feedback(resultMessage,resultError);
 }
 window.addEventListener("proptech:session",()=>{makeUI();load()});
 window.addEventListener("proptech:signout",()=>{entries=[];section.hidden=true;section.replaceChildren()});
