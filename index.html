@@ -54,23 +54,99 @@ let weekly={};try{weekly=JSON.parse(localStorage.getItem(WEEK_KEY))||{}}catch{we
  if(!window.supabase?.createClient){err.textContent='Authentication library unavailable. Check network access.';return}
  const authLinkType=new URLSearchParams(location.hash.slice(1)).get('type');let settingNewPassword=authLinkType==='invite'||authLinkType==='recovery';
  const client=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});window.ProptechClient=client;
- let active=false,version=0,busy=false,queued=false,timer=null,subscription=null;
- function locked(message=''){active=false;window.proptechCloudSave=null;window.ProptechSession=null;window.dispatchEvent(new Event('proptech:signout')); document.documentElement.classList.add('auth-pending');$('signout').classList.add('hide');err.textContent=message;if(subscription){client.removeChannel(subscription);subscription=null}}
+ let active=false,version=0,busy=false,queued=false,timer=null,subscription=null,remotePending=false;
+ let baseItems=new Map(),baseWeeks={},baseBoard=[];
+ const deep=v=>structuredClone(v);
+ const lookup=items=>new Map((items||[]).map(x=>[x.id,x]));
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function setBaseline(items,weeks,board){
+  baseItems=lookup(deep(items));
+  baseWeeks=deep(weeks||{});
+  baseBoard=deep(board||[]);
+ }
+ function localSnapshot(){return {items:deep(data),weeks:deep(weekly),board_order:deep(boardOrder)}}
+ function buildPatch(sent){
+  const next=lookup(sent.items), ids=new Set([...baseItems.keys(),...next.keys()]);
+  const itemEdits=[];
+  for(const key of ids){
+   const before=baseItems.get(key)||null,after=next.get(key)||null;
+   if(!same(before,after))itemEdits.push({id:key,before,after});
+  }
+  const weekEdits=[];
+  for(const key of new Set([...Object.keys(baseWeeks),...Object.keys(sent.weeks)])){
+   const before=baseWeeks[key]||[],after=sent.weeks[key]||[];
+   if(!same(before,after))weekEdits.push({week:key,before,after});
+  }
+  const boardEdit=same(baseBoard,sent.board_order)?null:{before:baseBoard,after:sent.board_order};
+  return {itemEdits,weekEdits,boardEdit};
+ }
+ function mergeResponse(saved,sent){
+  const live=localSnapshot();
+  const serverItems=Array.isArray(saved.items)?saved.items:[],result=lookup(serverItems);
+  const old=lookup(sent.items),liveItems=lookup(live.items);
+  for(const id of new Set([...old.keys(),...liveItems.keys()])){
+   if(same(old.get(id)||null,liveItems.get(id)||null))continue;
+   if(liveItems.has(id))result.set(id,liveItems.get(id));else result.delete(id);
+  }
+  const serverWeeks=saved.weeks||{},mergedWeeks=deep(serverWeeks);
+  for(const key of new Set([...Object.keys(sent.weeks),...Object.keys(live.weeks)])){
+    if(!same(sent.weeks[key]||[],live.weeks[key]||[]))mergedWeeks[key]=live.weeks[key]||[];
+  }
+  const serverBoard=Array.isArray(saved.board_order)?saved.board_order:[];
+  data=[...result.values()];
+  weekly=mergedWeeks;
+  boardOrder=same(sent.board_order,live.board_order)?deep(serverBoard):live.board_order;
+  version=saved.updated_at||version;
+  setBaseline(serverItems,serverWeeks,serverBoard);
+  if(window.PropV8?.onWorkspaceLoad)window.PropV8.onWorkspaceLoad();
+  remotePending=false;
+  window.dispatchEvent(new Event('proptech:workspaceLoaded'));
+ }
+ function locked(message=''){
+  active=false;window.proptechCloudSave=null;window.ProptechSession=null;
+  window.dispatchEvent(new Event('proptech:signout'));
+  document.documentElement.classList.add('auth-pending');
+  $('signout').classList.add('hide');err.textContent=message;
+  if(subscription){client.removeChannel(subscription);subscription=null}
+ }
  async function loadWorkspace(){
-  const {data:row,error}=await client.from('workspace_state').select('items,weeks,board_order,updated_at').eq('id',1).single();
+  if(active&&(busy||queued||$('editor')?.open)){remotePending=true;return}
+  const {data:row,error}=await client.from('workspace_state')
+    .select('items,weeks,board_order,updated_at').eq('id',1).single();
   if(error)throw error;
-  data=Array.isArray(row.items)?row.items:[];weekly=row.weeks||{};boardOrder=Array.isArray(row.board_order)?row.board_order:[];version=row.updated_at;if(window.PropV8?.onWorkspaceLoad)window.PropV8.onWorkspaceLoad();window.dispatchEvent(new Event("proptech:workspaceLoaded"));
+  data=Array.isArray(row.items)?row.items:[];weekly=row.weeks||{};
+  boardOrder=Array.isArray(row.board_order)?row.board_order:[];
+  version=row.updated_at;
+  setBaseline(data,weekly,boardOrder);
+  if(window.PropV8?.onWorkspaceLoad)window.PropV8.onWorkspaceLoad();
+  remotePending=false;
+  window.dispatchEvent(new Event('proptech:workspaceLoaded'));
   render();
  }
  async function flush(){
   if(!active||busy)return;
   busy=true;
-  try{while(queued&&active){queued=false;const payload={items:structuredClone(data),weeks:structuredClone(weekly),board_order:[...boardOrder],updated_at:new Date().toISOString()};
-   const {data:result,error}=await client.from('workspace_state').update(payload).eq('id',1).eq('updated_at',version).select('updated_at').maybeSingle();
-   if(error)throw error;
-   if(!result)throw Error('Another team member saved a newer version. Export your current JSON backup, then refresh; your changes were NOT saved.');
-   version=result.updated_at;
-  }}catch(e){queued=false;active=false;window.proptechCloudSave=()=>alert('Save conflict: export JSON and refresh before making further changes.');alert('Cloud save stopped: '+e.message+'\nUse Export JSON to keep your unsaved changes before refreshing.');const banner=document.querySelector('.notice');if(banner)banner.textContent='SAVE CONFLICT: Export JSON now, then refresh. Your last change has NOT been saved.';}finally{busy=false}
+  try{
+   while(queued&&active){
+    queued=false;
+    const sent=localSnapshot(),patch=buildPatch(sent);
+    if(!patch.itemEdits.length&&!patch.weekEdits.length&&!patch.boardEdit)continue;
+    const {data:result,error}=await client.rpc('proptech_apply_patch',{
+      p_item_edits:patch.itemEdits,p_week_edits:patch.weekEdits,p_board_edit:patch.boardEdit
+    });
+    if(error)throw error;
+    if(!result||!Array.isArray(result.items))throw Error('Cloud save returned no workspace data.');
+    mergeResponse(result,sent);
+    render();
+   }
+   if(remotePending&&!$('editor')?.open)await loadWorkspace();
+  }catch(e){
+   queued=false;active=false;
+   window.proptechCloudSave=()=>alert('Saving paused. Export JSON and refresh after resolving the conflict.');
+   alert('Cloud save stopped: '+e.message+'\nExport JSON now to preserve your changes. The server was NOT overwritten.');
+   const banner=document.querySelector('.notice');
+   if(banner)banner.textContent='SAVE CONFLICT: Export JSON now, then refresh. Changes were NOT silently overwritten.';
+  }finally{busy=false}
  }
  function scheduleSave(){if(!active)return;queued=true;clearTimeout(timer);timer=setTimeout(flush,350)}
  async function unlock(){
@@ -91,7 +167,7 @@ let weekly={};try{weekly=JSON.parse(localStorage.getItem(WEEK_KEY))||{}}catch{we
    document.documentElement.classList.remove('auth-pending');err.textContent='';
    const banner=document.querySelector('.notice');banner.textContent='Shared workspace · Signed in as '+user.email+' · Role: '+membership.role+'. Changes save to the shared database. Export regular backups.';
    document.querySelector('.sidefoot').innerHTML='<b>SHARED WORKSPACE</b><br>Authenticated access; database policies enforce membership.';
-   subscription=client.channel('proptech-updates').on('postgres_changes',{event:'UPDATE',schema:'public',table:'workspace_state',filter:'id=eq.1'},async()=>{if(!busy&&!queued)await loadWorkspace()}).subscribe();
+   subscription=client.channel('proptech-updates').on('postgres_changes',{event:'UPDATE',schema:'public',table:'workspace_state',filter:'id=eq.1'},async()=>{if(!busy&&!queued&&!$('editor')?.open)await loadWorkspace();else remotePending=true}).subscribe();
   }catch(e){locked('Access or database setup incomplete: '+e.message)}
  }
  function showPasswordSetup(message='Set your password to complete account activation.'){
@@ -101,6 +177,7 @@ let weekly={};try{weekly=JSON.parse(localStorage.getItem(WEEK_KEY))||{}}catch{we
  $('passwordSetup').addEventListener('submit',async e=>{e.preventDefault();const value=$('newPassword').value;if(value!==$('confirmPassword').value||value.length<12){err.textContent='Passwords must match and contain at least 12 characters.';return}err.textContent='Saving password…';const {error}=await client.auth.updateUser({password:value});if(error){err.textContent=error.message;return}settingNewPassword=false;history.replaceState(null,'',location.pathname+location.search);$('passwordSetup').style.display='none';$('authForm').style.display='block';$('requestReset').style.display='block';await unlock()});
  $('requestReset').addEventListener('click',async()=>{const email=$('authEmail').value.trim();if(!email){err.textContent='Enter your invited email first.';return}err.textContent='Sending setup link…';const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});err.textContent=error?error.message:'If your account exists, a setup email has been sent.'});
  $('authForm').addEventListener('submit',async e=>{e.preventDefault();err.textContent='Signing in…';const {error}=await client.auth.signInWithPassword({email:$('authEmail').value.trim(),password:$('authPassword').value});if(error){err.textContent=error.message;return}await unlock()});
+ $('editor')?.addEventListener('close',()=>{if(remotePending&&active&&!busy&&!queued)loadWorkspace().catch(console.warn)});
  $('signout').onclick=async()=>{clearTimeout(timer);if(queued)await flush();await client.auth.signOut();locked()};
  if(settingNewPassword)showPasswordSetup();else await unlock();
 })();
