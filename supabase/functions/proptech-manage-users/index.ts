@@ -106,6 +106,14 @@ Deno.serve(async (req) => {
         invited = true;
       }
       if (!account?.id) return respond(500, { error: "Invitation did not produce an account" });
+      if (!invited) {
+        const { data: alreadyMember, error: existingError } = await adminClient
+          .from("members").select("role").eq("user_id", account.id).maybeSingle();
+        if (existingError) fail(existingError, "Cannot verify existing access");
+        if (alreadyMember) return respond(409, {
+          error: "This user already has backlog access. Use Save role in the user list to change their role.",
+        });
+      }
       const { error: grantError } = await adminClient.rpc("proptech_admin_set_access", {
         p_actor: actor, p_target: account.id, p_action: "set_role", p_role: role,
       });
